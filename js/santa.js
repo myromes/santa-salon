@@ -1,0 +1,1007 @@
+// Santa Character Renderer, Expressive Face Reactions & Festive North Pole Scenes
+
+export const SANTA_GEO = {
+  cx: 450,
+  headY: 420,
+  headRx: 136,
+  headRy: 156,
+  eyeLeftX: 398,
+  eyeRightX: 502,
+  eyeY: 402,
+  noseX: 450,
+  noseY: 446,
+  mouthX: 450,
+  mouthY: 500,
+  earLeftX: 308,
+  earRightX: 592,
+  earY: 426,
+};
+
+export const SCENES = [
+  { id: 'salon', name: 'North Pole Salon', emoji: '💈' },
+  { id: 'starry', name: 'Christmas Eve', emoji: '🌌' },
+  { id: 'fireplace', name: 'Cozy Hearth', emoji: '🔥' },
+  { id: 'gingerbread', name: 'Candy Lane', emoji: '🍬' },
+  { id: 'disco', name: 'Holiday Disco', emoji: '🪩' },
+  { id: 'aurora', name: 'Northern Lights', emoji: '✨' },
+];
+
+const REACTION_LINES = {
+  shave: ['Brrr, chilly chin!', 'So smooth!', 'Tickles!', 'Ho ho WHOA!'],
+  trim: ['Bzzzz! Nice & neat!', 'Looking sharp!', 'Ooh, fuzzy!'],
+  snip: ['Snip snip!', 'Ooh, fancy cut!', 'Stylish!'],
+  color: ['Groovy color!', 'So bright!', 'Ho ho fabulous!', 'Mrs. Claus will love it!'],
+  grow: ['Whoa, magic!', 'So fluffy!', 'Growing fast!'],
+  dryer: ['Woooosh!', 'So breezy!', 'Windy North Pole!'],
+  accessory: ['Snazzy!', 'Looking festive!', 'Deck the beard!'],
+  reset: ['Classic Santa is back!', 'Ho Ho Ho!'],
+};
+
+export class SantaRenderer {
+  constructor() {
+    this.sceneId = 'salon';
+    this.snowEnabled = true;
+
+    // Animated expression state
+    this.mood = 'happy'; // happy, surprised, tickled, amazed, breezy, excited
+    this.moodTimer = 0;
+    this.blinkTimer = 2.4;
+    this.blinkAmount = 0; // 0 = open, 1 = closed
+    this.chuckleBounce = 0;
+    this.lookX = 450;
+    this.lookY = 420;
+
+    // Floating speech bubble
+    this.speechText = '';
+    this.speechTimer = 0;
+    this.lastSpeechAt = 0;
+
+    // Snowflakes
+    this.snowflakes = Array.from({ length: 56 }, () => ({
+      x: Math.random() * 900,
+      y: Math.random() * 900,
+      r: 2 + Math.random() * 4.5,
+      vy: 22 + Math.random() * 45,
+      vx: -12 + Math.random() * 24,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.45 + Math.random() * 0.5,
+    }));
+
+    // Twinkle stars
+    this.stars = Array.from({ length: 42 }, () => ({
+      x: Math.random() * 900,
+      y: Math.random() * 540,
+      r: 1.5 + Math.random() * 3,
+      phase: Math.random() * Math.PI * 2,
+    }));
+  }
+
+  setScene(sceneId) {
+    this.sceneId = sceneId;
+  }
+
+  setLookTarget(x, y) {
+    this.lookX = x;
+    this.lookY = y;
+  }
+
+  triggerReaction(kind, forceBubble = false) {
+    const moodMap = {
+      shave: 'surprised',
+      trim: 'tickled',
+      snip: 'happy',
+      color: 'excited',
+      grow: 'amazed',
+      dryer: 'breezy',
+      accessory: 'excited',
+      reset: 'happy',
+    };
+    this.mood = moodMap[kind] || 'happy';
+    this.moodTimer = 1.1;
+    if (kind === 'accessory' || kind === 'reset' || kind === 'color') {
+      this.chuckleBounce = Math.min(1, this.chuckleBounce + 0.65);
+    }
+
+    const now = performance.now();
+    if (forceBubble || (now - this.lastSpeechAt > 3600 && Math.random() < 0.22)) {
+      const list = REACTION_LINES[kind];
+      if (list && list.length) {
+        this.speechText = list[Math.floor(Math.random() * list.length)];
+        this.speechTimer = 2.1;
+        this.lastSpeechAt = now;
+      }
+    }
+  }
+
+  update(dt, time) {
+    // Natural blinking
+    this.blinkTimer -= dt;
+    if (this.blinkTimer <= 0) {
+      this.blinkAmount = Math.min(1, this.blinkAmount + dt * 14);
+      if (this.blinkAmount >= 1) {
+        this.blinkTimer = 2.2 + Math.random() * 3.4;
+      }
+    } else if (this.blinkAmount > 0) {
+      this.blinkAmount = Math.max(0, this.blinkAmount - dt * 11);
+    }
+
+    // Mood decay
+    if (this.moodTimer > 0) {
+      this.moodTimer -= dt;
+      if (this.moodTimer <= 0) {
+        this.mood = 'happy';
+      }
+    }
+
+    // Bounce decay
+    if (this.chuckleBounce > 0) {
+      this.chuckleBounce = Math.max(0, this.chuckleBounce - dt * 2.8);
+    }
+
+    // Speech bubble decay
+    if (this.speechTimer > 0) {
+      this.speechTimer = Math.max(0, this.speechTimer - dt);
+    }
+
+    // Snowflakes
+    if (this.snowEnabled) {
+      for (const f of this.snowflakes) {
+        f.y += f.vy * dt;
+        f.x += (f.vx + Math.sin(time * 1.4 + f.phase) * 14) * dt;
+        if (f.y > 920) {
+          f.y = -10;
+          f.x = Math.random() * 900;
+        }
+        if (f.x < -15) f.x = 915;
+        if (f.x > 915) f.x = -15;
+      }
+    }
+  }
+
+  getIdleOffsetY(time) {
+    const breath = Math.sin(time * 2.1) * 3.2;
+    const bounce = Math.sin(this.chuckleBounce * Math.PI) * -10;
+    return breath + bounce;
+  }
+
+  drawBackdrop(ctx, time) {
+    ctx.save();
+    switch (this.sceneId) {
+      case 'starry':
+        this._drawStarryScene(ctx, time);
+        break;
+      case 'fireplace':
+        this._drawFireplaceScene(ctx, time);
+        break;
+      case 'gingerbread':
+        this._drawGingerbreadScene(ctx, time);
+        break;
+      case 'disco':
+        this._drawDiscoScene(ctx, time);
+        break;
+      case 'aurora':
+        this._drawAuroraScene(ctx, time);
+        break;
+      case 'salon':
+      default:
+        this._drawSalonScene(ctx, time);
+        break;
+    }
+
+    // Festive string lights across top for salon / cozy feel
+    if (this.sceneId === 'salon' || this.sceneId === 'fireplace' || this.sceneId === 'gingerbread') {
+      this._drawStringLights(ctx, time);
+    }
+
+    // Foreground gentle snow (except indoor fireplace where snow is outside)
+    if (this.snowEnabled && this.sceneId !== 'fireplace') {
+      this._drawSnowflakes(ctx, 1);
+    }
+    ctx.restore();
+  }
+
+  _drawSalonScene(ctx, time) {
+    // Cozy warm wood-paneled North Pole barbershop wall
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, 900);
+    wallGrad.addColorStop(0, '#1f5a5e');
+    wallGrad.addColorStop(0.65, '#17444b');
+    wallGrad.addColorStop(1, '#102e35');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, 900, 900);
+
+    // Subtle candy-cane vertical wallpaper stripes
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    for (let x = 0; x < 900; x += 64) {
+      ctx.fillRect(x, 0, 32, 900);
+    }
+
+    // Arched frosty window behind Santa showing snowy North Pole night
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(450, 355, 290, Math.PI, 0, false);
+    ctx.lineTo(740, 740);
+    ctx.lineTo(160, 740);
+    ctx.closePath();
+
+    const skyGrad = ctx.createLinearGradient(450, 70, 450, 700);
+    skyGrad.addColorStop(0, '#0d2647');
+    skyGrad.addColorStop(0.55, '#1d5285');
+    skyGrad.addColorStop(1, '#79c2e8');
+    ctx.fillStyle = skyGrad;
+    ctx.fill();
+
+    ctx.clip();
+
+    // Moon
+    ctx.fillStyle = '#fff5cc';
+    ctx.beginPath();
+    ctx.arc(635, 195, 40, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Twinkling stars in window
+    for (const s of this.stars) {
+      const a = 0.4 + 0.6 * Math.sin(time * 2.5 + s.phase);
+      ctx.fillStyle = `rgba(255, 250, 220, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Snowy hills & tiny pine silhouettes
+    ctx.fillStyle = '#d7effa';
+    ctx.beginPath();
+    ctx.ellipse(290, 680, 260, 120, 0, 0, Math.PI * 2);
+    ctx.ellipse(640, 695, 280, 120, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tiny distant pine trees
+    this._drawTinyPine(ctx, 225, 585, 0.9);
+    this._drawTinyPine(ctx, 275, 600, 0.65);
+    this._drawTinyPine(ctx, 665, 595, 0.85);
+    this._drawTinyPine(ctx, 710, 610, 0.6);
+
+    // Snow falling inside window
+    if (this.snowEnabled) {
+      this._drawSnowflakes(ctx, 0.9);
+    }
+
+    // Window panes
+    ctx.strokeStyle = 'rgba(255, 245, 226, 0.35)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(450, 65);
+    ctx.lineTo(450, 740);
+    ctx.moveTo(160, 390);
+    ctx.lineTo(740, 390);
+    ctx.stroke();
+    ctx.restore();
+
+    // Wooden window arch frame
+    ctx.strokeStyle = '#d89b52';
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.arc(450, 355, 290, Math.PI, 0, false);
+    ctx.lineTo(740, 740);
+    ctx.lineTo(160, 740);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Two North Pole candy barber poles on left & right!
+    this._drawBarberPole(ctx, 78, 250, 44, 340, time);
+    this._drawBarberPole(ctx, 822, 250, 44, 340, -time);
+
+    // Wooden wainscoting bottom shelf
+    const woodGrad = ctx.createLinearGradient(0, 715, 0, 900);
+    woodGrad.addColorStop(0, '#7c4724');
+    woodGrad.addColorStop(1, '#4c2812');
+    ctx.fillStyle = woodGrad;
+    ctx.fillRect(0, 725, 900, 175);
+    ctx.fillStyle = '#c48342';
+    ctx.fillRect(0, 718, 900, 14);
+  }
+
+  _drawTinyPine(ctx, x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = '#205c4a';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, -68 + i * 22);
+      ctx.lineTo(-28 - i * 8, -22 + i * 24);
+      ctx.lineTo(28 + i * 8, -22 + i * 24);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawBarberPole(ctx, cx, topY, w, h, time) {
+    ctx.save();
+    // Glass cylinder clip
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2, topY, w, h, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+
+    // Animated candy-cane spiral stripes
+    const offset = ((time * 36) % 60 + 60) % 60;
+    ctx.lineWidth = 18;
+    for (let y = topY - 120; y < topY + h + 120; y += 60) {
+      ctx.strokeStyle = '#e02f3c';
+      ctx.beginPath();
+      ctx.moveTo(cx - w, y + offset);
+      ctx.lineTo(cx + w, y + offset + 38);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#1f8a5b';
+      ctx.beginPath();
+      ctx.moveTo(cx - w, y + offset + 30);
+      ctx.lineTo(cx + w, y + offset + 68);
+      ctx.stroke();
+    }
+    // Gloss shine
+    const shine = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+    shine.addColorStop(0, 'rgba(0,0,0,0.16)');
+    shine.addColorStop(0.28, 'rgba(255,255,255,0.45)');
+    shine.addColorStop(0.55, 'rgba(255,255,255,0)');
+    shine.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillStyle = shine;
+    ctx.fillRect(cx - w / 2, topY, w, h);
+    ctx.restore();
+
+    // Gold caps
+    ctx.fillStyle = '#eab308';
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2 - 5, topY - 12, w + 10, 18, 8);
+    ctx.roundRect(cx - w / 2 - 5, topY + h - 6, w + 10, 18, 8);
+    ctx.fill();
+    ctx.stroke();
+    // Top gold orb
+    ctx.beginPath();
+    ctx.arc(cx, topY - 22, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawStarryScene(ctx, time) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 900);
+    grad.addColorStop(0, '#09112b');
+    grad.addColorStop(0.55, '#19356e');
+    grad.addColorStop(1, '#30629c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 900);
+
+    // Big glowing full moon
+    const moonGlow = ctx.createRadialGradient(710, 165, 25, 710, 165, 160);
+    moonGlow.addColorStop(0, 'rgba(255, 248, 200, 0.95)');
+    moonGlow.addColorStop(0.4, 'rgba(255, 238, 165, 0.3)');
+    moonGlow.addColorStop(1, 'rgba(255, 238, 165, 0)');
+    ctx.fillStyle = moonGlow;
+    ctx.beginPath();
+    ctx.arc(710, 165, 160, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff8d4';
+    ctx.beginPath();
+    ctx.arc(710, 165, 58, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (const s of this.stars) {
+      const a = 0.35 + 0.65 * Math.sin(time * 2.8 + s.phase);
+      ctx.fillStyle = `rgba(255, 252, 215, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Snowy hills
+    ctx.fillStyle = '#e6f6ff';
+    ctx.beginPath();
+    ctx.ellipse(240, 860, 420, 150, 0, 0, Math.PI * 2);
+    ctx.ellipse(720, 880, 420, 160, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  _drawFireplaceScene(ctx, time) {
+    const grad = ctx.createRadialGradient(450, 560, 60, 450, 450, 650);
+    grad.addColorStop(0, '#9c3a18');
+    grad.addColorStop(0.55, '#591e14');
+    grad.addColorStop(1, '#2b0f12');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 900);
+
+    // Warm brick pattern
+    ctx.fillStyle = 'rgba(255, 185, 110, 0.06)';
+    for (let row = 0; row < 16; row++) {
+      const offset = (row % 2) * 50;
+      for (let col = -1; col < 10; col++) {
+        ctx.fillRect(col * 100 + offset, row * 58, 92, 48);
+      }
+    }
+
+    // Flickering firelight glow
+    const flicker = 0.24 + Math.sin(time * 9) * 0.04 + Math.cos(time * 14) * 0.03;
+    const glow = ctx.createRadialGradient(450, 820, 40, 450, 620, 480);
+    glow.addColorStop(0, `rgba(255, 195, 70, ${flicker + 0.25})`);
+    glow.addColorStop(1, 'rgba(255, 110, 20, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 900, 900);
+
+    // Mantle & hanging stockings on left/right
+    ctx.fillStyle = '#6b3319';
+    ctx.fillRect(0, 155, 900, 32);
+    this._drawStocking(ctx, 130, 185, '#dc2626');
+    this._drawStocking(ctx, 770, 185, '#16a34a');
+  }
+
+  _drawStocking(ctx, x, y, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(-24, 14, 48, 86, 14);
+    ctx.roundRect(-42, 72, 66, 38, 18);
+    ctx.fill();
+    ctx.fillStyle = '#fff9ee';
+    ctx.beginPath();
+    ctx.roundRect(-30, 0, 60, 26, 10);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawGingerbreadScene(ctx, time) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 900);
+    grad.addColorStop(0, '#ffd6e7');
+    grad.addColorStop(0.55, '#ffeaf2');
+    grad.addColorStop(1, '#ffd9a8');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 900);
+
+    // Giant lollipop decorations
+    const pops = [
+      { x: 115, y: 310, r: 58, c1: '#ef4444', c2: '#fff' },
+      { x: 785, y: 290, r: 64, c1: '#10b981', c2: '#fff' },
+      { x: 140, y: 580, r: 42, c1: '#3b82f6', c2: '#fff' },
+      { x: 765, y: 575, r: 46, c1: '#ec4899', c2: '#fff' },
+    ];
+    for (const p of pops) {
+      ctx.save();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x, 900);
+      ctx.stroke();
+
+      ctx.translate(p.x, p.y);
+      ctx.rotate(time * 0.4);
+      ctx.fillStyle = p.c2;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = p.c1;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, p.r, (i * Math.PI) / 3, (i * Math.PI) / 3 + Math.PI / 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  _drawDiscoScene(ctx, time) {
+    const grad = ctx.createLinearGradient(0, 0, 900, 900);
+    grad.addColorStop(0, '#1e0b36');
+    grad.addColorStop(0.5, '#3b0d59');
+    grad.addColorStop(1, '#121a4d');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 900);
+
+    // Sweeping colorful party beams
+    const beamColors = ['rgba(255,60,150,0.2)', 'rgba(56,189,248,0.2)', 'rgba(250,204,21,0.2)', 'rgba(52,211,153,0.2)'];
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.translate(450, 70);
+      ctx.rotate(Math.sin(time * (1.2 + i * 0.3) + i * 1.6) * 0.85);
+      ctx.fillStyle = beamColors[i];
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-95, 920);
+      ctx.lineTo(95, 920);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Disco ball at top
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(450, 0);
+    ctx.lineTo(450, 56);
+    ctx.stroke();
+
+    const ballGrad = ctx.createRadialGradient(435, 76, 8, 450, 88, 42);
+    ballGrad.addColorStop(0, '#ffffff');
+    ballGrad.addColorStop(0.6, '#cbd5e1');
+    ballGrad.addColorStop(1, '#64748b');
+    ctx.fillStyle = ballGrad;
+    ctx.beginPath();
+    ctx.arc(450, 88, 38, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  _drawAuroraScene(ctx, time) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 900);
+    grad.addColorStop(0, '#071426');
+    grad.addColorStop(0.6, '#0d2b45');
+    grad.addColorStop(1, '#16425b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 900);
+
+    // Ribbons of northern lights
+    for (let layer = 0; layer < 3; layer++) {
+      ctx.save();
+      ctx.beginPath();
+      const baseY = 180 + layer * 90;
+      ctx.moveTo(0, baseY);
+      for (let x = 0; x <= 900; x += 45) {
+        const y = baseY + Math.sin(x * 0.008 + time * (0.9 + layer * 0.3) + layer) * 58;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(900, baseY + 180);
+      ctx.lineTo(0, baseY + 180);
+      ctx.closePath();
+
+      const ag = ctx.createLinearGradient(0, baseY - 60, 0, baseY + 180);
+      const colors = [
+        ['rgba(52, 211, 153, 0.42)', 'rgba(52, 211, 153, 0)'],
+        ['rgba(56, 189, 248, 0.36)', 'rgba(56, 189, 248, 0)'],
+        ['rgba(168, 85, 247, 0.32)', 'rgba(168, 85, 247, 0)'],
+      ][layer];
+      ag.addColorStop(0, colors[0]);
+      ag.addColorStop(1, colors[1]);
+      ctx.fillStyle = ag;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const s of this.stars) {
+      const a = 0.35 + 0.65 * Math.sin(time * 2.2 + s.phase);
+      ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  _drawStringLights(ctx, time) {
+    ctx.save();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-10, 24);
+    ctx.quadraticCurveTo(225, 86, 450, 38);
+    ctx.quadraticCurveTo(675, 86, 910, 24);
+    ctx.stroke();
+
+    const bulbColors = ['#ff4d5a', '#facc15', '#34d399', '#38bdf8', '#f472b6'];
+    const count = 13;
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      const x = t * 900;
+      const seg = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+      const y = (1 - seg) * (1 - seg) * (t < 0.5 ? 24 : 38)
+        + 2 * (1 - seg) * seg * 86
+        + seg * seg * (t < 0.5 ? 38 : 24);
+
+      const c = bulbColors[i % bulbColors.length];
+      const glow = 0.55 + 0.45 * Math.sin(time * 3.5 + i * 0.9);
+
+      ctx.fillStyle = c;
+      ctx.globalAlpha = glow * 0.35;
+      ctx.beginPath();
+      ctx.arc(x, y + 12, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x - 4, y - 2, 8, 8);
+
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 13, 8, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.beginPath();
+      ctx.ellipse(x - 2.5, y + 10, 2.2, 4, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawSnowflakes(ctx, alphaMul = 1) {
+    ctx.save();
+    for (const f of this.snowflakes) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${(f.alpha * alphaMul).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Draws Santa's shoulders, velvet suit, neck, ears, and head base (behind front hair & beard)
+  drawBodyAndHeadBase(ctx, offsetY) {
+    const { cx, headY, headRx, headRy, earLeftX, earRightX, earY } = SANTA_GEO;
+    ctx.save();
+    ctx.translate(0, offsetY);
+
+    // 1. Cozy Red Velvet Coat & Shoulders
+    const coatGrad = ctx.createLinearGradient(cx, 600, cx, 910);
+    coatGrad.addColorStop(0, '#e02938');
+    coatGrad.addColorStop(0.65, '#bd1826');
+    coatGrad.addColorStop(1, '#8c101b');
+    ctx.fillStyle = coatGrad;
+    ctx.beginPath();
+    ctx.moveTo(155, 920);
+    ctx.quadraticCurveTo(175, 645, 345, 615);
+    ctx.lineTo(555, 615);
+    ctx.quadraticCurveTo(725, 645, 745, 920);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle shoulder shading & coat folds
+    ctx.strokeStyle = 'rgba(110, 10, 20, 0.28)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(265, 695);
+    ctx.quadraticCurveTo(285, 810, 275, 910);
+    ctx.moveTo(635, 695);
+    ctx.quadraticCurveTo(615, 810, 625, 910);
+    ctx.stroke();
+
+    // White center coat trim strip
+    ctx.fillStyle = '#fff9f0';
+    ctx.fillRect(cx - 24, 635, 48, 285);
+
+    // Shiny Gold Coat Buttons
+    for (const by of [710, 785, 858]) {
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.arc(cx, by + 3, 13, 0, Math.PI * 2);
+      ctx.fill();
+      const bg = ctx.createRadialGradient(cx - 4, by - 4, 2, cx, by, 13);
+      bg.addColorStop(0, '#fef08a');
+      bg.addColorStop(0.6, '#f59e0b');
+      bg.addColorStop(1, '#b45309');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(cx, by, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Fluffy White Fur Collar Trim
+    ctx.fillStyle = '#fffbf4';
+    ctx.strokeStyle = '#e5dcd0';
+    ctx.lineWidth = 2.5;
+    const puffs = [
+      [345, 625, 34], [385, 638, 36], [428, 645, 36],
+      [472, 645, 36], [515, 638, 36], [555, 625, 34],
+    ];
+    for (const [px, py, pr] of puffs) {
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 2. Neck
+    const neckGrad = ctx.createLinearGradient(cx, 540, cx, 635);
+    neckGrad.addColorStop(0, '#e49f83');
+    neckGrad.addColorStop(1, '#f4b99d');
+    ctx.fillStyle = neckGrad;
+    ctx.beginPath();
+    ctx.roundRect(cx - 52, 540, 104, 92, 34);
+    ctx.fill();
+
+    // 3. Warm Ears
+    for (const [ex, dir] of [[earLeftX, -1], [earRightX, 1]]) {
+      ctx.fillStyle = '#f8bfa4';
+      ctx.strokeStyle = '#db9a7d';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(ex, earY, 26, 35, dir * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner ear curve
+      ctx.strokeStyle = '#d98f72';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(ex - dir * 2, earY + 2, 13, dir > 0 ? -1.1 : Math.PI - 1.1, dir > 0 ? 1.1 : Math.PI + 1.1);
+      ctx.stroke();
+    }
+
+    // 4. Head Base (warm storybook skin with subtle 3D shading)
+    const headGrad = ctx.createRadialGradient(cx - 32, headY - 45, 25, cx, headY, headRy * 1.18);
+    headGrad.addColorStop(0, '#ffdecb');
+    headGrad.addColorStop(0.65, '#fbc7ad');
+    headGrad.addColorStop(1, '#e8a488');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, headY, headRx, headRy, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cute dimpled chin highlight (visible when clean-shaven!)
+    ctx.strokeStyle = 'rgba(205, 132, 105, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx, 546, 16, 0.25 * Math.PI, 0.75 * Math.PI);
+    ctx.stroke();
+
+    // Rosy glowing Santa cheeks
+    for (const cheekX of [364, 536]) {
+      const blush = ctx.createRadialGradient(cheekX, 452, 4, cheekX, 452, 38);
+      blush.addColorStop(0, 'rgba(244, 96, 108, 0.45)');
+      blush.addColorStop(1, 'rgba(244, 96, 108, 0)');
+      ctx.fillStyle = blush;
+      ctx.beginPath();
+      ctx.arc(cheekX, 452, 38, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // Draws eyes, eyebrows, mouth, and cherry nose (so nose & eyes sit cleanly with beard/mustache)
+  drawFacialFeatures(ctx, offsetY, time) {
+    const { eyeLeftX, eyeRightX, eyeY, noseX, noseY, mouthX, mouthY } = SANTA_GEO;
+    ctx.save();
+    ctx.translate(0, offsetY);
+
+    // 1. Mouth (behind mustache, visible when laughing or shaved!)
+    this._drawMouth(ctx, mouthX, mouthY, time);
+
+    // 2. Twinkling Santa Eyes with pointer-tracking pupils
+    for (const ex of [eyeLeftX, eyeRightX]) {
+      const dx = this.lookX - ex;
+      const dy = this.lookY - (eyeY + offsetY);
+      const dist = Math.hypot(dx, dy) || 1;
+      const maxPull = 5.5;
+      const px = (dx / dist) * Math.min(maxPull, dist * 0.035);
+      const py = (dy / dist) * Math.min(maxPull, dist * 0.035);
+
+      const eyeOpenH = this.mood === 'breezy'
+        ? 4
+        : this.mood === 'surprised' || this.mood === 'amazed'
+          ? 22
+          : Math.max(2, 19 * (1 - this.blinkAmount));
+
+      // Eye white
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(ex, eyeY, 17, eyeOpenH, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clip iris inside eye opening
+      if (eyeOpenH > 5) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, 17, eyeOpenH, 0, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Warm twinkling blue iris
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.arc(ex + px, eyeY + py, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pupil
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(ex + px, eyeY + py, 5.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Starry sparkle highlight when amazed!
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex + px - 3.8, eyeY + py - 3.8, 3.6, 0, Math.PI * 2);
+        ctx.arc(ex + px + 3.5, eyeY + py + 3.2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Eyelid / happy squint line
+      ctx.strokeStyle = '#8b4f3a';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (eyeOpenH <= 5) {
+        // Happy squinting arch
+        ctx.arc(ex, eyeY + 5, 16, Math.PI * 1.15, Math.PI * 1.85);
+      } else {
+        ctx.ellipse(ex, eyeY, 17, eyeOpenH, 0, Math.PI * 1.05, Math.PI * 1.95);
+      }
+      ctx.stroke();
+
+      // Cute laugh lines under eyes
+      ctx.strokeStyle = 'rgba(176, 106, 82, 0.35)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY + 12, 15, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+    }
+
+    // 3. Fluffy Expressive Eyebrows
+    const browLift = (this.mood === 'surprised' || this.mood === 'amazed') ? -10
+      : this.mood === 'excited' ? -5
+      : this.mood === 'tickled' ? -4 : 0;
+
+    for (const [bx, side] of [[eyeLeftX, -1], [eyeRightX, 1]]) {
+      ctx.save();
+      ctx.translate(bx, 366 + browLift);
+      ctx.rotate(side * (this.mood === 'surprised' ? 0.14 : -0.06));
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 27, 10.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // Cherry nose rendered ABOVE the mustache so mustache tucks naturally beneath it!
+  drawCherryNose(ctx, offsetY) {
+    const { noseX, noseY } = SANTA_GEO;
+    ctx.save();
+    ctx.translate(0, offsetY);
+
+    // Subtle nose shadow
+    ctx.fillStyle = 'rgba(166, 78, 56, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(noseX, noseY + 7, 26, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Plump rosy cherry nose
+    const noseGrad = ctx.createRadialGradient(noseX - 8, noseY - 7, 4, noseX, noseY, 30);
+    noseGrad.addColorStop(0, '#ff9c9e');
+    noseGrad.addColorStop(0.55, '#f26b6e');
+    noseGrad.addColorStop(1, '#cf464b');
+    ctx.fillStyle = noseGrad;
+    ctx.beginPath();
+    ctx.ellipse(noseX, noseY, 27, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glossy nose shine
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(noseX - 9, noseY - 7, 8, 5, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  _drawMouth(ctx, mx, my, time) {
+    ctx.save();
+    ctx.translate(mx, my);
+
+    if (this.mood === 'surprised' || this.mood === 'amazed') {
+      // Cute "Ooh!" circle mouth
+      ctx.fillStyle = '#8b1e2b';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 15, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f27885';
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 9, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (this.mood === 'tickled') {
+      // Wavy giggly grin
+      const wiggle = Math.sin(time * 24) * 2.5;
+      ctx.fillStyle = '#991b2b';
+      ctx.beginPath();
+      ctx.ellipse(0, 3 + wiggle * 0.4, 24, 13, 0, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-16, 2, 32, 5);
+    } else if (this.mood === 'excited' || this.mood === 'breezy') {
+      // Big joyful Ho-Ho-Ho laugh!
+      ctx.fillStyle = '#8f1d2c';
+      ctx.beginPath();
+      ctx.moveTo(-30, -4);
+      ctx.quadraticCurveTo(0, -10, 30, -4);
+      ctx.quadraticCurveTo(26, 26, 0, 26);
+      ctx.quadraticCurveTo(-26, 26, -30, -4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tongue
+      ctx.fillStyle = '#f47280';
+      ctx.beginPath();
+      ctx.ellipse(0, 18, 14, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Upper teeth
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(-21, -4, 42, 8, 4);
+      ctx.fill();
+    } else {
+      // Warm cheerful Santa smile
+      ctx.fillStyle = '#9b2232';
+      ctx.beginPath();
+      ctx.moveTo(-24, -2);
+      ctx.quadraticCurveTo(0, 2, 24, -2);
+      ctx.quadraticCurveTo(18, 20, 0, 20);
+      ctx.quadraticCurveTo(-18, 20, -24, -2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f57e8a';
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 10, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  drawSpeechBubble(ctx) {
+    if (this.speechTimer <= 0 || !this.speechText) return;
+    const alpha = Math.min(1, this.speechTimer * 2.5);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = '800 22px "Fredoka", "Avenir Next Rounded", "Nunito", ui-rounded, sans-serif';
+    const textW = ctx.measureText(this.speechText).width;
+    const padX = 20;
+    const boxW = textW + padX * 2;
+    const boxH = 48;
+    const bx = 660 - boxW / 2;
+    const by = 220;
+
+    // Bubble tail
+    ctx.fillStyle = '#fffdf8';
+    ctx.strokeStyle = '#d92d3a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(bx + 28, by + boxH - 2);
+    ctx.lineTo(bx + 8, by + boxH + 18);
+    ctx.lineTo(bx + 52, by + boxH - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cover seam
+    ctx.fillStyle = '#fffdf8';
+    ctx.fillRect(bx + 26, by + boxH - 6, 28, 8);
+
+    ctx.fillStyle = '#a61b26';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.speechText, bx + boxW / 2, by + boxH / 2 + 1);
+    ctx.restore();
+  }
+}
