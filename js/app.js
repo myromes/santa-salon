@@ -1,7 +1,7 @@
 // Santa's North Pole Salon — Main Interactive Game Controller
 
 import { SoundEngine } from './sound.js';
-import { SantaRenderer, SANTA_GEO, SCENES } from './santa.js';
+import { SantaRenderer, SANTA_GEO, SCENES, OUTFITS } from './santa.js';
 import { HAIR_STYLES, BEARD_STYLES } from './presets.js';
 import { HairEngine, hexToRgb } from './hairEngine.js';
 import { SelfieGallery } from './gallery.js';
@@ -449,9 +449,32 @@ class SantaSalonApp {
       clearWearBtn.addEventListener('click', () => {
         this._pushUndo();
         this.accessories.clearWearables();
+        this.santa.setOutfit('classic');
         this.sound.playErase();
         this._markActive(800);
         this._syncUIState();
+      });
+    }
+
+    const outfitGrid = document.getElementById('wearable-outfits');
+    if (outfitGrid) {
+      OUTFITS.forEach((outfit) => {
+        const card = this._makeItemCard(outfit.emoji, outfit.name, () => {
+          this._pushUndo();
+          this.wearMode = 'adjust';
+          this._setActiveTool('wear');
+          const nextId = (this.santa.outfitId === outfit.id && outfit.id !== 'classic') ? 'classic' : outfit.id;
+          this.santa.setOutfit(nextId);
+          this.santa.triggerReaction('outfit', true);
+          this.sound.playPop(nextId === 'classic' ? 0.96 : 1.12);
+          for (let i = 0; i < 12; i++) {
+            this.hair.spawnSparkle(260 + Math.random() * 380, 650 + Math.random() * 175);
+          }
+          this._markActive(1000);
+          this._syncUIState();
+        }, outfit.svg);
+        card.dataset.outfit = outfit.id;
+        outfitGrid.appendChild(card);
       });
     }
 
@@ -547,6 +570,7 @@ class SantaSalonApp {
       this._pushUndo();
       this.hair.resetClassic();
       this.accessories.clearAll();
+      this.santa.setOutfit('classic');
       this.santa.triggerReaction('reset', true);
       this.sound.playFestiveChime();
       this._markActive(1200);
@@ -569,10 +593,12 @@ class SantaSalonApp {
     soundBtn.addEventListener('click', () => {
       const next = !this.sound.enabled;
       this.sound.setEnabled(next);
-      if (iconSoundOn) iconSoundOn.hidden = !next;
-      if (iconSoundOff) iconSoundOff.hidden = next;
+      if (iconSoundOn) iconSoundOn.toggleAttribute('hidden', !next);
+      if (iconSoundOff) iconSoundOff.toggleAttribute('hidden', next);
+      soundBtn.classList.toggle('is-muted', !next);
       soundBtn.setAttribute('aria-pressed', String(next));
       soundBtn.setAttribute('aria-label', next ? 'Sound On' : 'Sound Off');
+      soundBtn.setAttribute('title', next ? 'Sound On' : 'Sound Off');
       if (next) this.sound.playPop(1.2);
     });
 
@@ -769,9 +795,9 @@ class SantaSalonApp {
     const svgScissors = document.getElementById('primary-trim-svg-scissors');
     const svgTrimmer = document.getElementById('primary-trim-svg-trimmer');
     const svgRazor = document.getElementById('primary-trim-svg-razor');
-    if (svgScissors) svgScissors.hidden = this.activeTrimTool !== 'scissors';
-    if (svgTrimmer) svgTrimmer.hidden = this.activeTrimTool !== 'trimmer';
-    if (svgRazor) svgRazor.hidden = this.activeTrimTool !== 'razor';
+    if (svgScissors) svgScissors.toggleAttribute('hidden', this.activeTrimTool !== 'scissors');
+    if (svgTrimmer) svgTrimmer.toggleAttribute('hidden', this.activeTrimTool !== 'trimmer');
+    if (svgRazor) svgRazor.toggleAttribute('hidden', this.activeTrimTool !== 'razor');
 
     // 2. Update primary Decor icon to chosen decoration SVG (or eraser SVG); label ALWAYS stays "Decor"!
     const primaryDecorIcon = document.getElementById('primary-decor-icon');
@@ -871,6 +897,9 @@ class SantaSalonApp {
     document.querySelectorAll('[data-beard-style]').forEach((el) => {
       el.classList.toggle('active', el.dataset.beardStyle === this.hair.beardStyleId);
     });
+    document.querySelectorAll('[data-outfit]').forEach((el) => {
+      el.classList.toggle('active', el.dataset.outfit === this.santa.outfitId);
+    });
     document.querySelectorAll('[data-wearable]').forEach((el) => {
       el.classList.toggle('active', this.accessories.isWearableActive(el.dataset.wearable));
     });
@@ -896,6 +925,7 @@ class SantaSalonApp {
     return {
       hair: this.hair.createSnapshot(),
       accessories: this.accessories.createSnapshot(),
+      outfitId: this.santa.outfitId,
     };
   }
 
@@ -912,6 +942,7 @@ class SantaSalonApp {
     const prev = this.undoStack.pop();
     this.hair.restoreSnapshot(prev.hair);
     this.accessories.restoreSnapshot(prev.accessories);
+    if (prev.outfitId) this.santa.setOutfit(prev.outfitId);
     this.sound.playPop(0.85);
     this._markActive(1000);
     this._syncUIState();
@@ -936,7 +967,8 @@ class SantaSalonApp {
       this.hair.dyeZone('beard', hexToRgb(col2.hex));
     }
 
-    // Random fun accessories + baubles in beard
+    // Random fun outfit, accessories + baubles in beard
+    this.santa.setOutfit(randPick(OUTFITS).id);
     this.accessories.clearAll();
     if (Math.random() < 0.85) this.accessories.toggleWearable(randPick(WEARABLE_HATS).id);
     if (Math.random() < 0.8) this.accessories.toggleWearable(randPick(WEARABLE_FACE.filter((f) => f.slot === 'glasses')).id);

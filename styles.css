@@ -257,6 +257,11 @@
     font-size: 1.1rem;
   }
 
+  .pill-icon-only.is-muted {
+    background: #fef2f2;
+    border-color: #fca5a5;
+  }
+
   .pill-camera {
     background: linear-gradient(180deg, #ff5864 0%, #d92d3a 100%);
     color: #fff;

@@ -29,6 +29,81 @@ export const SCENES = [
   { id: 'aurora', name: 'Northern Lights', emoji: '✨' },
 ];
 
+export const OUTFITS = [
+  {
+    id: 'classic',
+    name: 'Classic',
+    emoji: '🎅',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#DC2626" stroke="#991B1B" stroke-width="2.2" stroke-linejoin="round"/><rect x="21" y="18" width="6" height="24" fill="#FFFBF4"/><circle cx="24" cy="28" r="2.2" fill="#FACC15" stroke="#B45309" stroke-width="1"/><circle cx="24" cy="36" r="2.2" fill="#FACC15" stroke="#B45309" stroke-width="1"/><path d="M16 18C18 14 21 15 24 15C27 15 30 14 32 18C30 21 18 21 16 18Z" fill="#FFFBF4" stroke="#E2E8F0" stroke-width="1.5"/></svg>`,
+  },
+  {
+    id: 'pajamas',
+    name: 'Pajamas',
+    emoji: '🛌',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#0EA5E9" stroke="#0369A1" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 20V41M22 18V41M26 18V41M32 20V41" stroke="#E0F2FE" stroke-width="2.4"/><path d="M17 16L24 23L31 16L28 13H20L17 16Z" fill="#FFFFFF" stroke="#0369A1" stroke-width="1.6" stroke-linejoin="round"/><circle cx="31" cy="31" r="3.6" fill="#FDE047"/></svg>`,
+  },
+  {
+    id: 'plaid-pjs',
+    name: 'Plaid PJs',
+    emoji: '🧣',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="2.2" stroke-linejoin="round"/><path d="M18 19V41M30 19V41M12 28H36M11 36H37" stroke="#1E293B" stroke-width="3.2" opacity="0.72"/><path d="M18 16L24 22L30 16" fill="#FEF3C7" stroke="#7F1D1D" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+  },
+  {
+    id: 'ugly-sweater',
+    name: 'Sweater',
+    emoji: '🧶',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#16A34A" stroke="#14532D" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 26L16 23L19 26L22 23L25 26L28 23L31 26L34 23" stroke="#FEF08A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 28L28 36H20L24 28Z" fill="#EF4444" stroke="#FEF08A" stroke-width="1.4" stroke-linejoin="round"/><rect x="18" y="14" width="12" height="5" rx="2.5" fill="#DC2626" stroke="#991B1B" stroke-width="1.6"/></svg>`,
+  },
+  {
+    id: 'hawaiian',
+    name: 'Aloha',
+    emoji: '🌺',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#06B6D4" stroke="#0E7490" stroke-width="2.2" stroke-linejoin="round"/><path d="M18 17L24 25L30 17" fill="#FEF08A" stroke="#0E7490" stroke-width="1.6" stroke-linejoin="round"/><circle cx="17" cy="31" r="4" fill="#FB7185"/><circle cx="17" cy="31" r="1.4" fill="#FDE047"/><circle cx="31" cy="35" r="3.8" fill="#F472B6"/><circle cx="31" cy="35" r="1.3" fill="#FDE047"/><circle cx="31" cy="24" r="3" fill="#4ADE80"/></svg>`,
+  },
+  {
+    id: 'spacesuit',
+    name: 'Astronaut',
+    emoji: '👩‍🚀',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#F8FAFC" stroke="#64748B" stroke-width="2.2" stroke-linejoin="round"/><rect x="17" y="14" width="14" height="5" rx="2.5" fill="#94A3B8" stroke="#475569" stroke-width="1.6"/><rect x="18" y="25" width="12" height="9" rx="2.5" fill="#1E293B" stroke="#64748B" stroke-width="1.5"/><circle cx="21.5" cy="29.5" r="1.7" fill="#38BDF8"/><circle cx="26.5" cy="29.5" r="1.7" fill="#EF4444"/><path d="M13 38H35" stroke="#EF4444" stroke-width="2.6"/></svg>`,
+  },
+  {
+    id: 'disco-suit',
+    name: 'Disco',
+    emoji: '🪩',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#9333EA" stroke="#581C87" stroke-width="2.2" stroke-linejoin="round"/><path d="M17 17L24 30L31 17" fill="#F472B6" stroke="#FACC15" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="29" r="1.5" fill="#FDE047"/><circle cx="32" cy="29" r="1.5" fill="#38BDF8"/><circle cx="19" cy="36" r="1.5" fill="#FDE047"/><circle cx="29" cy="36" r="1.5" fill="#F472B6"/></svg>`,
+  },
+  {
+    id: 'tuxedo',
+    name: 'Tuxedo',
+    emoji: '🤵',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#1E293B" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round"/><path d="M19 17L24 34L29 17H19Z" fill="#FFFFFF"/><path d="M16 18L24 32L32 18" stroke="#475569" stroke-width="2.4" stroke-linejoin="round"/><circle cx="31" cy="26" r="2.6" fill="#EF4444"/></svg>`,
+  },
+  {
+    id: 'superhero',
+    name: 'Super',
+    emoji: '🦸',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M7 42L12 18H36L41 42H7Z" fill="#DC2626"/><path d="M11 42C12 26 16 18 24 18C32 18 36 26 37 42H11Z" fill="#2563EB" stroke="#1E3A8A" stroke-width="2.2"/><path d="M24 23L30 28L24 36L18 28L24 23Z" fill="#FACC15" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/><circle cx="17" cy="20" r="2.2" fill="#FACC15"/><circle cx="31" cy="20" r="2.2" fill="#FACC15"/></svg>`,
+  },
+  {
+    id: 'elf-tunic',
+    name: 'Elf',
+    emoji: '🧝',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#16A34A" stroke="#14532D" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 21L18 27L24 22L30 27L34 21L30 16H18L14 21Z" fill="#EF4444" stroke="#991B1B" stroke-width="1.6" stroke-linejoin="round"/><circle cx="18" cy="27.5" r="2" fill="#FACC15"/><circle cx="30" cy="27.5" r="2" fill="#FACC15"/><rect x="11" y="34" width="26" height="4.5" fill="#1E293B"/><rect x="21" y="33" width="6" height="6.5" rx="1" stroke="#FACC15" stroke-width="1.8" fill="none"/></svg>`,
+  },
+  {
+    id: 'hoodie',
+    name: 'Hoodie',
+    emoji: '🧥',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#38BDF8" stroke="#0369A1" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 19C16 13 32 13 33 19C30 23 18 23 15 19Z" fill="#E0F2FE" stroke="#0369A1" stroke-width="1.8"/><path d="M21 21V31M27 21V31" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/><circle cx="21" cy="32" r="1.8" fill="#F43F5E"/><circle cx="27" cy="32" r="1.8" fill="#F43F5E"/></svg>`,
+  },
+  {
+    id: 'pirate-coat',
+    name: 'Pirate',
+    emoji: '🏴‍☠️',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#1E3A8A" stroke="#172554" stroke-width="2.2" stroke-linejoin="round"/><path d="M19 17H29L27 32H21L19 17Z" fill="#FFFBEB"/><path d="M13 21L35 39" stroke="#78350F" stroke-width="4" stroke-linecap="round"/><rect x="12" y="18" width="6" height="4" rx="2" fill="#FACC15"/><rect x="30" y="18" width="6" height="4" rx="2" fill="#FACC15"/></svg>`,
+  },
+];
+
 const REACTION_LINES = {
   shave: ['Brrr, chilly chin!', 'So smooth!', 'Wait... where did it go?!', 'Ho ho WHOA!'],
   trim: ['Bzzzz! Nice & neat!', 'Looking sharp!', 'Ooh, tickles!'],
@@ -37,6 +112,7 @@ const REACTION_LINES = {
   grow: ['Whoa, so bushy!', 'Magic hair!', 'Growing fast!'],
   dryer: ['Woooosh!', 'So breezy!', 'Windy North Pole!'],
   accessory: ['Snazzy!', 'Looking cool!', 'Deck the beard!'],
+  outfit: ['So comfy!', 'Snazzy outfit!', 'Looking sharp!', 'Ho Ho fashion!'],
   boop: ['Boop! Ho Ho!', 'Hehe, my nose!', 'Rudolph? Is that you?'],
   surprise: ['TA-DA!! Ho Ho!', 'Whoa, new me!', 'Ready to party!', 'Fashion icon Santa!'],
   scene_blizzard: ['Brrrr! So windy!', 'Hold onto my beard!'],
@@ -99,6 +175,7 @@ const STRING_LIGHT_BULBS = (() => {
 export class SantaRenderer {
   constructor() {
     this.sceneId = 'salon';
+    this.outfitId = 'classic';
     this.snowEnabled = true;
 
     // Animated dynamic expression state
@@ -311,6 +388,13 @@ export class SantaRenderer {
     }
   }
 
+  setOutfit(outfitId) {
+    const valid = OUTFITS.some((o) => o.id === outfitId) ? outfitId : 'classic';
+    if (this.outfitId === valid) return;
+    this.outfitId = valid;
+    this._buildBodyCache();
+  }
+
   triggerSurpriseCelebrate() {
     this.surpriseAnim = 1;
     this.chuckleBounce = 1;
@@ -332,6 +416,7 @@ export class SantaRenderer {
       grow: ['amazed', 'surprised', 'excited'],
       dryer: ['breezy'],
       accessory: ['smirk', 'wink', 'excited'],
+      outfit: ['excited', 'wink', 'smirk'],
       boop: ['wink', 'tickled', 'surprised'],
       surprise: ['excited', 'wink', 'amazed'],
       scene_blizzard: ['breezy', 'surprised'],
@@ -1448,67 +1533,911 @@ export class SantaRenderer {
     ctx.restore();
   }
 
-  _renderBodyAndHeadBaseDirect(ctx) {
-    const { cx, headY, headRx, headRy, earLeftX, earRightX, earY } = SANTA_GEO;
-
-    // 1. Cozy Red Velvet Coat & Shoulders
-    const coatGrad = ctx.createLinearGradient(cx, 600, cx, 910);
-    coatGrad.addColorStop(0, '#e02938');
-    coatGrad.addColorStop(0.65, '#bd1826');
-    coatGrad.addColorStop(1, '#8c101b');
-    ctx.fillStyle = coatGrad;
+  _traceTorsoPath(ctx) {
     ctx.beginPath();
     ctx.moveTo(155, 920);
     ctx.quadraticCurveTo(175, 645, 345, 615);
     ctx.lineTo(555, 615);
     ctx.quadraticCurveTo(725, 645, 745, 920);
     ctx.closePath();
-    ctx.fill();
+  }
 
-    // Subtle shoulder shading & coat folds
-    ctx.strokeStyle = 'rgba(110, 10, 20, 0.28)';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(265, 695);
-    ctx.quadraticCurveTo(285, 810, 275, 910);
-    ctx.moveTo(635, 695);
-    ctx.quadraticCurveTo(615, 810, 625, 910);
-    ctx.stroke();
+  _drawOutfitBody(ctx) {
+    const { cx } = SANTA_GEO;
+    const outfit = this.outfitId || 'classic';
 
-    // White center coat trim strip
-    ctx.fillStyle = '#fff9f0';
-    ctx.fillRect(cx - 24, 635, 48, 285);
-
-    // Shiny Gold Coat Buttons
-    for (const by of [710, 785, 858]) {
-      ctx.fillStyle = '#d97706';
+    // Superhero cape sits right behind shoulders
+    if (outfit === 'superhero') {
+      const capeGrad = ctx.createLinearGradient(cx, 610, cx, 920);
+      capeGrad.addColorStop(0, '#dc2626');
+      capeGrad.addColorStop(1, '#7f1d1d');
+      ctx.fillStyle = capeGrad;
       ctx.beginPath();
-      ctx.arc(cx, by + 3, 13, 0, PI2);
-      ctx.fill();
-      const bg = ctx.createRadialGradient(cx - 4, by - 4, 2, cx, by, 13);
-      bg.addColorStop(0, '#fef08a');
-      bg.addColorStop(0.6, '#f59e0b');
-      bg.addColorStop(1, '#b45309');
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.arc(cx, by, 12, 0, PI2);
+      ctx.moveTo(142, 920);
+      ctx.quadraticCurveTo(156, 635, 330, 612);
+      ctx.lineTo(570, 612);
+      ctx.quadraticCurveTo(744, 635, 758, 920);
+      ctx.closePath();
       ctx.fill();
     }
 
-    // Fluffy White Fur Collar Trim
-    ctx.fillStyle = '#fffbf4';
-    ctx.strokeStyle = '#e5dcd0';
-    ctx.lineWidth = 2.5;
-    const puffs = [
-      [345, 625, 34], [385, 638, 36], [428, 645, 36],
-      [472, 645, 36], [515, 638, 36], [555, 625, 34],
-    ];
-    for (const [px, py, pr] of puffs) {
-      ctx.beginPath();
-      ctx.arc(px, py, pr, 0, PI2);
-      ctx.fill();
-      ctx.stroke();
+    ctx.save();
+    this._traceTorsoPath(ctx);
+    ctx.clip();
+
+    switch (outfit) {
+      case 'pajamas': {
+        // Cozy winter-sky & candy-striped flannel pajama shirt
+        const pjGrad = ctx.createLinearGradient(cx, 615, cx, 920);
+        pjGrad.addColorStop(0, '#0ea5e9');
+        pjGrad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = pjGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Crisp vertical flannel stripes (cream + festive red pinstripes)
+        for (let sx = 165; sx <= 735; sx += 44) {
+          ctx.fillStyle = 'rgba(255, 251, 240, 0.88)';
+          ctx.fillRect(sx, 610, 14, 315);
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.78)';
+          ctx.fillRect(sx + 18, 610, 6, 315);
+        }
+
+        // White piping center placket
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(cx - 18, 635, 36, 285);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 18, 645);
+        ctx.lineTo(cx - 18, 920);
+        ctx.moveTo(cx + 18, 645);
+        ctx.lineTo(cx + 18, 920);
+        ctx.stroke();
+
+        // Cozy chest pocket on Santa's left (viewer right) with moon & star!
+        ctx.fillStyle = '#0369a1';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(545, 742, 86, 86, [6, 6, 24, 24]);
+        ctx.fill();
+        ctx.stroke();
+        // Little crescent moon on pocket
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(588, 785, 16, 0, PI2);
+        ctx.fill();
+        ctx.fillStyle = '#0369a1';
+        ctx.beginPath();
+        ctx.arc(595, 780, 14, 0, PI2);
+        ctx.fill();
+        // Tiny star
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(605, 772, 4, 0, PI2);
+        ctx.fill();
+
+        // Pearl pajama buttons
+        for (const by of [718, 792, 864]) {
+          ctx.fillStyle = '#fffbeb';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(cx, by, 10, 0, PI2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        break;
+      }
+
+      case 'plaid-pjs': {
+        // Warm red & charcoal buffalo plaid flannel pajamas
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Dark charcoal horizontal & vertical buffalo checks
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        for (let sx = 160; sx < 760; sx += 76) {
+          ctx.fillRect(sx, 610, 38, 315);
+        }
+        for (let sy = 620; sy < 925; sy += 76) {
+          ctx.fillRect(150, sy, 600, 38);
+        }
+        // Subtle cream accent thread lines
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.42)';
+        ctx.lineWidth = 3;
+        for (let sx = 178; sx < 760; sx += 76) {
+          ctx.beginPath();
+          ctx.moveTo(sx, 610);
+          ctx.lineTo(sx, 925);
+          ctx.stroke();
+        }
+        for (let sy = 638; sy < 925; sy += 76) {
+          ctx.beginPath();
+          ctx.moveTo(150, sy);
+          ctx.lineTo(750, sy);
+          ctx.stroke();
+        }
+
+        // Cream Henley center placket & wood buttons
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(cx - 22, 625, 44, 195, 14);
+        ctx.fill();
+        ctx.stroke();
+        for (const by of [700, 750, 796]) {
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath();
+          ctx.arc(cx, by, 9, 0, PI2);
+          ctx.fill();
+        }
+        break;
+      }
+
+      case 'ugly-sweater': {
+        // Chunky knitted emerald-green holiday sweater
+        const swGrad = ctx.createLinearGradient(cx, 615, cx, 920);
+        swGrad.addColorStop(0, '#16a34a');
+        swGrad.addColorStop(1, '#15803d');
+        ctx.fillStyle = swGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Red knitted upper yoke stripe
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(150, 682, 600, 64);
+
+        // Gold zigzag fair-isle trim lines
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 7;
+        ctx.lineJoin = 'round';
+        for (const zy of [684, 746, 868]) {
+          ctx.beginPath();
+          for (let zx = 150; zx <= 750; zx += 28) {
+            ctx.lineTo(zx, zy + ((zx / 28) % 2 === 0 ? -9 : 9));
+          }
+          ctx.stroke();
+        }
+
+        // White knit snowflakes across the red band (visible on shoulders!)
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        for (const fx of [240, 330, 570, 660]) {
+          const fy = 714;
+          ctx.beginPath();
+          ctx.moveTo(fx - 14, fy);
+          ctx.lineTo(fx + 14, fy);
+          ctx.moveTo(fx, fy - 14);
+          ctx.lineTo(fx, fy + 14);
+          ctx.moveTo(fx - 10, fy - 10);
+          ctx.lineTo(fx + 10, fy + 10);
+          ctx.moveTo(fx + 10, fy - 10);
+          ctx.lineTo(fx - 10, fy + 10);
+          ctx.stroke();
+        }
+
+        // Big cozy knit Christmas tree motif on lower chest + pom-poms!
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(cx, 760);
+        ctx.lineTo(cx + 64, 854);
+        ctx.lineTo(cx - 64, 854);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        for (const [ox, oy] of [[cx, 760], [cx - 24, 814], [cx + 22, 822], [cx - 4, 840], [260, 812], [640, 812]]) {
+          ctx.beginPath();
+          ctx.arc(ox, oy, 9, 0, PI2);
+          ctx.fill();
+        }
+        break;
+      }
+
+      case 'hawaiian': {
+        // Bright tropical turquoise Aloha shirt
+        const alohaGrad = ctx.createLinearGradient(cx, 615, cx, 920);
+        alohaGrad.addColorStop(0, '#06b6d4');
+        alohaGrad.addColorStop(1, '#0891b2');
+        ctx.fillStyle = alohaGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Palm leaf silhouettes
+        ctx.fillStyle = 'rgba(22, 163, 74, 0.55)';
+        const leaves = [[220, 740, -0.5], [320, 845, 0.4], [610, 715, 0.6], [670, 835, -0.4], [490, 875, 0.2]];
+        for (const [lx, ly, rot] of leaves) {
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 44, 16, 0, 0, PI2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Colorful hibiscus flowers across shoulders & chest
+        const flowers = [
+          [248, 706, '#fb7185', 22],
+          [648, 704, '#f472b6', 23],
+          [292, 828, '#facc15', 24],
+          [608, 822, '#fb923c', 23],
+          [402, 868, '#fb7185', 20],
+          [512, 772, '#fde047', 19],
+        ];
+        for (const [fx, fy, col, r] of flowers) {
+          ctx.fillStyle = col;
+          for (let p = 0; p < 5; p++) {
+            const ang = (p * PI2) / 5;
+            ctx.beginPath();
+            ctx.arc(fx + Math.cos(ang) * r * 0.62, fy + Math.sin(ang) * r * 0.62, r * 0.52, 0, PI2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(fx, fy, r * 0.34, 0, PI2);
+          ctx.fill();
+        }
+
+        // Sunny yellow casual tee peeking at V-neck
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, 615);
+        ctx.lineTo(cx, 738);
+        ctx.lineTo(cx + 64, 615);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+
+      case 'spacesuit': {
+        // Sleek white & silver North Pole astronaut suit
+        const spGrad = ctx.createLinearGradient(cx, 615, cx, 920);
+        spGrad.addColorStop(0, '#f8fafc');
+        spGrad.addColorStop(0.7, '#e2e8f0');
+        spGrad.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = spGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Bold red & blue mission stripes across shoulders
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(150, 712, 175, 22);
+        ctx.fillRect(575, 712, 175, 22);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(150, 740, 175, 14);
+        ctx.fillRect(575, 740, 175, 14);
+
+        // Shoulder harness straps
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(322, 615, 26, 305);
+        ctx.fillRect(552, 615, 26, 305);
+
+        // Glowing chest control unit
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(cx - 72, 742, 144, 96, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        // Status lights & gauge
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.roundRect(cx - 52, 760, 56, 26, 6);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(cx + 32, 773, 12, 0, PI2);
+        ctx.fill();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(cx - 34, 812, 9, 0, PI2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(cx, 812, 9, 0, PI2);
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(cx + 34, 812, 9, 0, PI2);
+        ctx.fill();
+
+        // Gold North Pole mission patch on right chest
+        ctx.fillStyle = '#1d4ed8';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(622, 818, 28, 0, PI2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(622, 818, 10, 0, PI2);
+        ctx.fill();
+        break;
+      }
+
+      case 'disco-suit': {
+        // Glamorous sequined purple & magenta 70s disco jacket!
+        const disGrad = ctx.createLinearGradient(200, 620, 700, 920);
+        disGrad.addColorStop(0, '#a855f7');
+        disGrad.addColorStop(0.5, '#7e22ce');
+        disGrad.addColorStop(1, '#581c87');
+        ctx.fillStyle = disGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Sparkling sequin dots across jacket
+        const seqCols = ['#fde047', '#f472b6', '#38bdf8', '#ffffff'];
+        for (let row = 0; row < 8; row++) {
+          for (let col = 0; col < 15; col++) {
+            const sx = 180 + col * 38 + (row % 2) * 18;
+            const sy = 648 + row * 36;
+            ctx.fillStyle = seqCols[(row * 5 + col) % seqCols.length];
+            ctx.globalAlpha = 0.72;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 4.5, 0, PI2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Open hot-pink satin disco shirt V-neck
+        ctx.fillStyle = '#ec4899';
+        ctx.beginPath();
+        ctx.moveTo(cx - 72, 615);
+        ctx.lineTo(cx, 810);
+        ctx.lineTo(cx + 72, 615);
+        ctx.closePath();
+        ctx.fill();
+
+        // Big shiny gold disco butterfly lapels
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 70, 615);
+        ctx.lineTo(cx - 145, 705);
+        ctx.lineTo(cx - 95, 745);
+        ctx.lineTo(cx, 815);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cx + 70, 615);
+        ctx.lineTo(cx + 145, 705);
+        ctx.lineTo(cx + 95, 745);
+        ctx.lineTo(cx, 815);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        break;
+      }
+
+      case 'tuxedo': {
+        // Sharp midnight-black tuxedo
+        const tuxGrad = ctx.createLinearGradient(cx, 615, cx, 920);
+        tuxGrad.addColorStop(0, '#1e293b');
+        tuxGrad.addColorStop(1, '#090d16');
+        ctx.fillStyle = tuxGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Crisp white dress shirt V
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, 615);
+        ctx.lineTo(cx, 855);
+        ctx.lineTo(cx + 64, 615);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glossy satin peak lapels
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, 615);
+        ctx.lineTo(cx - 122, 692);
+        ctx.lineTo(cx - 82, 725);
+        ctx.lineTo(cx, 858);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cx + 64, 615);
+        ctx.lineTo(cx + 122, 692);
+        ctx.lineTo(cx + 82, 725);
+        ctx.lineTo(cx, 858);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Tuxedo pearl studs
+        for (const by of [718, 766, 814]) {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(cx, by, 7, 0, PI2);
+          ctx.fill();
+        }
+
+        // Festive red rose boutonniere on lapel!
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.ellipse(570, 745, 16, 8, -0.5, 0, PI2);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(576, 730, 14, 0, PI2);
+        ctx.fill();
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(576, 730, 8, 0.2, 4.8);
+        ctx.stroke();
+        break;
+      }
+
+      case 'superhero': {
+        // Bold royal-blue superhero suit!
+        const shGrad = ctx.createLinearGradient(cx, 615, cx, 920);
+        shGrad.addColorStop(0, '#2563eb');
+        shGrad.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = shGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Red cape mantle across top shoulders
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(150, 610);
+        ctx.lineTo(750, 610);
+        ctx.lineTo(750, 678);
+        ctx.quadraticCurveTo(cx, 646, 150, 678);
+        ctx.closePath();
+        ctx.fill();
+
+        // Golden diamond crest on chest with shiny star!
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 8;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, 720);
+        ctx.lineTo(cx + 82, 772);
+        ctx.lineTo(cx, 876);
+        ctx.lineTo(cx - 82, 772);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Bold "S" / North Star crest inside diamond
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? 40 : 18;
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          const sx = cx + Math.cos(a) * r;
+          const sy = 792 + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Gold cape clasps at shoulders
+        for (const gx of [328, 572]) {
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(gx, 662, 18, 0, PI2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        break;
+      }
+
+      case 'elf-tunic': {
+        // Bright playful elf tunic with jagged red collar & jingle bells!
+        const elfGrad = ctx.createLinearGradient(cx, 615, cx, 920);
+        elfGrad.addColorStop(0, '#22c55e');
+        elfGrad.addColorStop(1, '#15803d');
+        ctx.fillStyle = elfGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Candy-stripe shoulder trim patches
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(150, 818, 600, 102);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(150, 818, 600, 56);
+        // Chunky gold elf belt buckle
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.roundRect(cx - 46, 810, 92, 72, 12);
+        ctx.stroke();
+
+        // Jagged red elf capelet collar + gold jingle bells!
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(220, 615);
+        ctx.lineTo(680, 615);
+        ctx.lineTo(660, 718);
+        ctx.lineTo(590, 682);
+        ctx.lineTo(530, 738);
+        ctx.lineTo(450, 695);
+        ctx.lineTo(370, 738);
+        ctx.lineTo(310, 682);
+        ctx.lineTo(240, 718);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Tiny shiny gold jingle bells at collar tips
+        for (const [bx, by] of [[242, 724], [370, 744], [530, 744], [658, 724]]) {
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(bx, by, 12, 0, PI2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        break;
+      }
+
+      case 'hoodie': {
+        // Modern frosty sky-blue pullover fleece hoodie
+        const hdGrad = ctx.createLinearGradient(cx, 615, cx, 920);
+        hdGrad.addColorStop(0, '#38bdf8');
+        hdGrad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = hdGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Raglan cream sleeves on the outer shoulders
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.moveTo(150, 615);
+        ctx.lineTo(295, 615);
+        ctx.lineTo(230, 920);
+        ctx.lineTo(150, 920);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(750, 615);
+        ctx.lineTo(605, 615);
+        ctx.lineTo(670, 920);
+        ctx.lineTo(750, 920);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cozy kangaroo pocket seam at bottom
+        ctx.fillStyle = '#0369a1';
+        ctx.beginPath();
+        ctx.roundRect(cx - 115, 838, 230, 95, 28);
+        ctx.fill();
+
+        // Big friendly snowflake graphic on chest
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        const sy = 768;
+        ctx.beginPath();
+        ctx.moveTo(cx - 38, sy);
+        ctx.lineTo(cx + 38, sy);
+        ctx.moveTo(cx, sy - 38);
+        ctx.lineTo(cx, sy + 38);
+        ctx.moveTo(cx - 27, sy - 27);
+        ctx.lineTo(cx + 27, sy + 27);
+        ctx.moveTo(cx + 27, sy - 27);
+        ctx.lineTo(cx - 27, sy + 27);
+        ctx.stroke();
+
+        // Hoodie drawstrings with red pom-poms!
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(cx - 42, 650);
+        ctx.quadraticCurveTo(cx - 48, 725, cx - 38, 775);
+        ctx.moveTo(cx + 42, 650);
+        ctx.quadraticCurveTo(cx + 48, 725, cx + 38, 775);
+        ctx.stroke();
+        for (const px of [cx - 38, cx + 38]) {
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(px, 780, 11, 0, PI2);
+          ctx.fill();
+        }
+        break;
+      }
+
+      case 'pirate-coat': {
+        // Swashbuckling navy & gold Pirate Captain Coat!
+        const pirGrad = ctx.createLinearGradient(cx, 615, cx, 920);
+        pirGrad.addColorStop(0, '#1e3a8a');
+        pirGrad.addColorStop(1, '#172554');
+        ctx.fillStyle = pirGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Red coat lining lapels + cream pirate shirt
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, 615);
+        ctx.lineTo(cx - 42, 920);
+        ctx.lineTo(cx + 42, 920);
+        ctx.lineTo(cx + 64, 615);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crimson & gold-trimmed wide pirate lapels
+        ctx.fillStyle = '#b91c1c';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, 615);
+        ctx.lineTo(cx - 125, 720);
+        ctx.lineTo(cx - 95, 920);
+        ctx.lineTo(cx - 42, 920);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cx + 64, 615);
+        ctx.lineTo(cx + 125, 720);
+        ctx.lineTo(cx + 95, 920);
+        ctx.lineTo(cx + 42, 920);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Diagonal leather pirate bandolier belt with brass buckle
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 34;
+        ctx.beginPath();
+        ctx.moveTo(225, 620);
+        ctx.lineTo(685, 915);
+        ctx.stroke();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(535, 795, 44, 34, 6);
+        ctx.stroke();
+
+        // Gold braided captain epaulets on shoulders!
+        for (const [ex, dir] of [[248, -1], [652, 1]]) {
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(ex, 668, 52, 20, dir * 0.25, 0, PI2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        break;
+      }
+
+      case 'classic':
+      default: {
+        // Cozy Red Velvet Santa Coat
+        const coatGrad = ctx.createLinearGradient(cx, 600, cx, 910);
+        coatGrad.addColorStop(0, '#e02938');
+        coatGrad.addColorStop(0.65, '#bd1826');
+        coatGrad.addColorStop(1, '#8c101b');
+        ctx.fillStyle = coatGrad;
+        ctx.fillRect(150, 610, 600, 315);
+
+        // Subtle shoulder shading & coat folds
+        ctx.strokeStyle = 'rgba(110, 10, 20, 0.28)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(265, 695);
+        ctx.quadraticCurveTo(285, 810, 275, 910);
+        ctx.moveTo(635, 695);
+        ctx.quadraticCurveTo(615, 810, 625, 910);
+        ctx.stroke();
+
+        // White center coat trim strip
+        ctx.fillStyle = '#fff9f0';
+        ctx.fillRect(cx - 24, 635, 48, 285);
+
+        // Shiny Gold Coat Buttons
+        for (const by of [710, 785, 858]) {
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.arc(cx, by + 3, 13, 0, PI2);
+          ctx.fill();
+          const bg = ctx.createRadialGradient(cx - 4, by - 4, 2, cx, by, 13);
+          bg.addColorStop(0, '#fef08a');
+          bg.addColorStop(0.6, '#f59e0b');
+          bg.addColorStop(1, '#b45309');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(cx, by, 12, 0, PI2);
+          ctx.fill();
+        }
+        break;
+      }
     }
+
+    // Subtle soft torso shading vignette along outer arms for 3D depth
+    const edgeShade = ctx.createLinearGradient(155, 760, 745, 760);
+    edgeShade.addColorStop(0, 'rgba(15, 23, 42, 0.20)');
+    edgeShade.addColorStop(0.14, 'rgba(15, 23, 42, 0)');
+    edgeShade.addColorStop(0.86, 'rgba(15, 23, 42, 0)');
+    edgeShade.addColorStop(1, 'rgba(15, 23, 42, 0.20)');
+    ctx.fillStyle = edgeShade;
+    ctx.fillRect(150, 610, 600, 315);
+
+    ctx.restore();
+  }
+
+  _drawOutfitCollar(ctx) {
+    const { cx } = SANTA_GEO;
+    const outfit = this.outfitId || 'classic';
+
+    switch (outfit) {
+      case 'pajamas': {
+        // Notched white-piped pajama collar flaps
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, 608);
+        ctx.lineTo(cx - 108, 654);
+        ctx.lineTo(cx - 48, 688);
+        ctx.lineTo(cx, 666);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + 64, 608);
+        ctx.lineTo(cx + 108, 654);
+        ctx.lineTo(cx + 48, 688);
+        ctx.lineTo(cx, 666);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        break;
+      }
+
+      case 'plaid-pjs': {
+        // Soft cream waffle-knit collar rim
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 18;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, 608, 72, 0.16 * Math.PI, 0.84 * Math.PI);
+        ctx.stroke();
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        break;
+      }
+
+      case 'ugly-sweater': {
+        // Chunky ribbed red sweater collar
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 26;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, 602, 74, 0.14 * Math.PI, 0.86 * Math.PI);
+        ctx.stroke();
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, 602, 86, 0.14 * Math.PI, 0.86 * Math.PI);
+        ctx.stroke();
+        break;
+      }
+
+      case 'hawaiian': {
+        // Relaxed open camp collar flaps
+        ctx.fillStyle = '#06b6d4';
+        ctx.strokeStyle = '#0e7490';
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - 60, 610);
+        ctx.lineTo(cx - 114, 652);
+        ctx.lineTo(cx - 56, 692);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + 60, 610);
+        ctx.lineTo(cx + 114, 652);
+        ctx.lineTo(cx + 56, 692);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        break;
+      }
+
+      case 'spacesuit': {
+        // Metallic astronaut helmet neck ring!
+        ctx.fillStyle = '#94a3b8';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(cx - 92, 610, 184, 34, 17);
+        ctx.fill();
+        ctx.stroke();
+        // Specular highlight & bolts
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(cx - 72, 616, 144, 8);
+        for (const bx of [cx - 74, cx - 36, cx + 36, cx + 74]) {
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.arc(bx, 628, 4.5, 0, PI2);
+          ctx.fill();
+        }
+        break;
+      }
+
+      case 'hoodie': {
+        // Bunched cozy cream fleece hood around Santa's neck!
+        ctx.fillStyle = '#e0f2fe';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(cx, 628, 108, 36, 0, 0, PI2);
+        ctx.fill();
+        ctx.stroke();
+        break;
+      }
+
+      case 'pirate-coat': {
+        // Ruffled white pirate cravat!
+        ctx.fillStyle = '#fffbeb';
+        ctx.strokeStyle = '#d6d3d1';
+        ctx.lineWidth = 3;
+        for (const [rx, ry, rr] of [[cx - 26, 646, 24], [cx + 26, 646, 24], [cx, 666, 28], [cx, 694, 22]]) {
+          ctx.beginPath();
+          ctx.arc(rx, ry, rr, 0, PI2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        break;
+      }
+
+      case 'tuxedo':
+      case 'disco-suit':
+      case 'superhero':
+      case 'elf-tunic':
+        // Clean neckline (already framed by lapels/mantle/jagged collar)
+        break;
+
+      case 'classic':
+      default: {
+        // Fluffy White Fur Collar Trim
+        ctx.fillStyle = '#fffbf4';
+        ctx.strokeStyle = '#e5dcd0';
+        ctx.lineWidth = 2.5;
+        const puffs = [
+          [345, 625, 34], [385, 638, 36], [428, 645, 36],
+          [472, 645, 36], [515, 638, 36], [555, 625, 34],
+        ];
+        for (const [px, py, pr] of puffs) {
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, PI2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        break;
+      }
+    }
+  }
+
+  _renderBodyAndHeadBaseDirect(ctx) {
+    const { cx, headY, headRx, headRy, earLeftX, earRightX, earY } = SANTA_GEO;
+
+    // 1. Outfit Torso & Shoulders
+    this._drawOutfitBody(ctx);
 
     // 2. Neck
     const neckGrad = ctx.createLinearGradient(cx, 540, cx, 635);
@@ -1518,6 +2447,9 @@ export class SantaRenderer {
     ctx.beginPath();
     ctx.roundRect(cx - 52, 540, 104, 92, 34);
     ctx.fill();
+
+    // 2b. Outfit Collar (sits neatly around base of neck)
+    this._drawOutfitCollar(ctx);
 
     // 3. Warm Ears
     for (const [ex, dir] of [[earLeftX, -1], [earRightX, 1]]) {
