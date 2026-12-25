@@ -4,18 +4,30 @@ export const WEARABLE_HATS = [
   { id: 'santa-hat', name: 'Santa Hat', emoji: '🎅', slot: 'hat', x: 450, y: 280, radius: 130 },
   { id: 'elf-hat', name: 'Elf Hat', emoji: '🧝', slot: 'hat', x: 450, y: 278, radius: 125 },
   { id: 'antlers', name: 'Antlers', emoji: '🦌', slot: 'hat', x: 450, y: 274, radius: 135 },
-  { id: 'crown', name: 'Gold Crown', emoji: '👑', slot: 'hat', x: 450, y: 274, radius: 95 },
-  { id: 'beanie', name: 'Pom Beanie', emoji: '🧶', slot: 'hat', x: 450, y: 284, radius: 120 },
-  { id: 'tophat', name: 'Snowman Hat', emoji: '🎩', slot: 'hat', x: 450, y: 268, radius: 118 },
+  { id: 'crown', name: 'Crown', emoji: '👑', slot: 'hat', x: 450, y: 274, radius: 95 },
+  { id: 'beanie', name: 'Beanie', emoji: '🧶', slot: 'hat', x: 450, y: 284, radius: 120 },
+  { id: 'tophat', name: 'Top Hat', emoji: '🎩', slot: 'hat', x: 450, y: 268, radius: 118 },
+  { id: 'tree-hat', name: 'Tree Hat', emoji: '🎄', slot: 'hat', x: 450, y: 276, radius: 125 },
+  { id: 'pirate-hat', name: 'Pirate', emoji: '🏴‍☠️', slot: 'hat', x: 450, y: 270, radius: 138 },
+  { id: 'wizard-hat', name: 'Wizard', emoji: '🧙', slot: 'hat', x: 450, y: 276, radius: 132 },
+  { id: 'cowboy-hat', name: 'Cowboy', emoji: '🤠', slot: 'hat', x: 450, y: 272, radius: 138 },
+  { id: 'earmuffs', name: 'Earmuffs', emoji: '🎧', slot: 'hat', x: 450, y: 286, radius: 145 },
+  { id: 'party-hat', name: 'Party Hat', emoji: '🎉', slot: 'hat', x: 450, y: 276, radius: 110 },
 ];
 
 export const WEARABLE_FACE = [
-  { id: 'gold-specs', name: 'Santa Specs', emoji: '👓', slot: 'glasses', x: 450, y: 404, radius: 85 },
-  { id: 'cool-shades', name: 'Cool Shades', emoji: '🕶️', slot: 'glasses', x: 450, y: 404, radius: 88 },
-  { id: 'star-shades', name: 'Star Shades', emoji: '🤩', slot: 'glasses', x: 450, y: 404, radius: 92 },
-  { id: 'ski-goggles', name: 'Ski Goggles', emoji: '🥽', slot: 'glasses', x: 450, y: 398, radius: 95 },
-  { id: 'bowtie', name: 'Festive Bow', emoji: '🎀', slot: 'neck', x: 450, y: 636, radius: 75 },
-  { id: 'scarf', name: 'Cozy Scarf', emoji: '🧣', slot: 'neck', x: 450, y: 632, radius: 115 },
+  { id: 'gold-specs', name: 'Specs', emoji: '👓', slot: 'glasses', x: 450, y: 404, radius: 85 },
+  { id: 'cool-shades', name: 'Shades', emoji: '🕶️', slot: 'glasses', x: 450, y: 404, radius: 88 },
+  { id: 'star-shades', name: 'Stars', emoji: '🤩', slot: 'glasses', x: 450, y: 404, radius: 92 },
+  { id: 'ski-goggles', name: 'Goggles', emoji: '🥽', slot: 'glasses', x: 450, y: 398, radius: 95 },
+  { id: 'heart-shades', name: 'Hearts', emoji: '💖', slot: 'glasses', x: 450, y: 404, radius: 92 },
+  { id: 'tree-shades', name: 'Xmas Trees', emoji: '🎄', slot: 'glasses', x: 450, y: 404, radius: 95 },
+  { id: 'pixel-shades', name: 'Pixel', emoji: '👾', slot: 'glasses', x: 450, y: 404, radius: 92 },
+  { id: 'rainbow-shades', name: 'Rainbow', emoji: '🌈', slot: 'glasses', x: 450, y: 404, radius: 90 },
+  { id: 'neon-visor', name: 'Neon Visor', emoji: '⚡', slot: 'glasses', x: 450, y: 402, radius: 96 },
+  { id: 'monocle', name: 'Monocle', emoji: '🧐', slot: 'glasses', x: 450, y: 404, radius: 80 },
+  { id: 'bowtie', name: 'Bow Tie', emoji: '🎀', slot: 'neck', x: 450, y: 636, radius: 75 },
+  { id: 'scarf', name: 'Scarf', emoji: '🧣', slot: 'neck', x: 450, y: 632, radius: 115 },
 ];
 
 export const STICKER_ITEMS = [
@@ -273,6 +285,24 @@ export class AccessoryManager {
       case 'tophat':
         this._drawTopHat(ctx);
         break;
+      case 'tree-hat':
+        this._drawTreeHat(ctx, time);
+        break;
+      case 'pirate-hat':
+        this._drawPirateHat(ctx);
+        break;
+      case 'wizard-hat':
+        this._drawWizardHat(ctx, time);
+        break;
+      case 'cowboy-hat':
+        this._drawCowboyHat(ctx);
+        break;
+      case 'earmuffs':
+        this._drawEarmuffs(ctx);
+        break;
+      case 'party-hat':
+        this._drawPartyHat(ctx, time);
+        break;
       case 'gold-specs':
         this._drawGoldSpecs(ctx);
         break;
@@ -284,6 +314,24 @@ export class AccessoryManager {
         break;
       case 'ski-goggles':
         this._drawSkiGoggles(ctx);
+        break;
+      case 'heart-shades':
+        this._drawHeartShades(ctx);
+        break;
+      case 'tree-shades':
+        this._drawTreeShades(ctx);
+        break;
+      case 'pixel-shades':
+        this._drawPixelShades(ctx);
+        break;
+      case 'rainbow-shades':
+        this._drawRainbowShades(ctx);
+        break;
+      case 'neon-visor':
+        this._drawNeonVisor(ctx, time);
+        break;
+      case 'monocle':
+        this._drawMonocle(ctx);
         break;
       case 'bowtie':
         this._drawBowtie(ctx);
@@ -541,6 +589,339 @@ export class AccessoryManager {
     this._drawHollyMini(ctx, 56, -2, 0.95);
   }
 
+  _drawTreeHat(ctx, time) {
+    // Festive layered Christmas tree hat with ornaments & twinkling star topper!
+    const tiers = [
+      { y: 26, w: 146, h: 72, c: '#15803d' },
+      { y: -24, w: 112, h: 68, c: '#16a34a' },
+      { y: -74, w: 74, h: 66, c: '#22c55e' },
+    ];
+    for (const t of tiers) {
+      ctx.fillStyle = t.c;
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, t.y - t.h);
+      ctx.quadraticCurveTo(-t.w * 0.55, t.y - t.h * 0.2, -t.w, t.y);
+      ctx.quadraticCurveTo(0, t.y + 22, t.w, t.y);
+      ctx.quadraticCurveTo(t.w * 0.55, t.y - t.h * 0.2, 0, t.y - t.h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Golden garland ribbon swags
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-78, -28);
+    ctx.quadraticCurveTo(0, -4, 78, -28);
+    ctx.moveTo(-116, 16);
+    ctx.quadraticCurveTo(0, 42, 116, 16);
+    ctx.stroke();
+
+    // Glowing mini baubles
+    const bulbs = [
+      [-64, 14, '#ef4444'], [0, 24, '#38bdf8'], [66, 14, '#ec4899'],
+      [-42, -34, '#facc15'], [42, -34, '#ef4444'], [0, -74, '#38bdf8'],
+    ];
+    for (let i = 0; i < bulbs.length; i++) {
+      const [bx, by, bc] = bulbs[i];
+      ctx.fillStyle = bc;
+      ctx.beginPath();
+      ctx.arc(bx, by, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.beginPath();
+      ctx.arc(bx - 3, by - 3, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Shining star topper
+    ctx.save();
+    ctx.translate(0, -148);
+    ctx.rotate(Math.sin(time * 3) * 0.12);
+    this._traceStar(ctx, 26, 12, 5);
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#ca8a04';
+    ctx.lineWidth = 3;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawPirateHat(ctx) {
+    // Red pirate bandana peek underneath
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.roundRect(-132, 14, 264, 26, 12);
+    ctx.fill();
+
+    // Classic swashbuckling tricorn silhouette
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-162, 16);
+    ctx.quadraticCurveTo(-136, -98, -48, -96);
+    ctx.quadraticCurveTo(0, -138, 48, -96);
+    ctx.quadraticCurveTo(136, -98, 162, 16);
+    ctx.quadraticCurveTo(0, 38, -162, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold braided trim along the top curve
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-152, 8);
+    ctx.quadraticCurveTo(-128, -88, -46, -86);
+    ctx.quadraticCurveTo(0, -126, 46, -86);
+    ctx.quadraticCurveTo(128, -88, 152, 8);
+    ctx.stroke();
+
+    // Festive crossed candy canes + cheerful snowflake emblem!
+    ctx.save();
+    ctx.translate(0, -40);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(-26, -18);
+    ctx.lineTo(26, 18);
+    ctx.moveTo(26, -18);
+    ctx.lineTo(-26, 18);
+    ctx.stroke();
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.moveTo(-26, -18);
+    ctx.lineTo(26, 18);
+    ctx.moveTo(26, -18);
+    ctx.lineTo(-26, 18);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(0, -2, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(-5, -3, 3.2, 0, Math.PI * 2);
+    ctx.arc(5, -3, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 2, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawWizardHat(ctx, time) {
+    const sway = Math.sin(time * 2.2) * 5;
+    // Tall starry midnight-blue wizard cone
+    const grad = ctx.createLinearGradient(-110, -165, 110, 35);
+    grad.addColorStop(0, '#4338ca');
+    grad.addColorStop(0.55, '#1e1b4b');
+    grad.addColorStop(1, '#312e81');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4;
+
+    ctx.beginPath();
+    ctx.moveTo(-118, 20);
+    ctx.quadraticCurveTo(-55, -135, 36 + sway, -168);
+    ctx.quadraticCurveTo(68, -72, 118, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Wide magical tilted brim
+    ctx.fillStyle = '#312e81';
+    ctx.beginPath();
+    ctx.ellipse(0, 22, 162, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold sash band
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(-114, 14);
+    ctx.quadraticCurveTo(0, 28, 114, 14);
+    ctx.stroke();
+
+    // Glowing golden stars & crescent moon on cone!
+    for (const [sx, sy, sr] of [[-40, -35, 12], [28, -96, 11], [48, -26, 10]]) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      this._traceStar(ctx, sr, sr * 0.45, 5);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      ctx.restore();
+    }
+    // Crescent moon
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(-8, -76, 14, 0.3, Math.PI * 1.7);
+    ctx.arc(0, -76, 10, Math.PI * 1.55, 0.45, true);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  _drawCowboyHat(ctx) {
+    // Curved suede western brim
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-172, 8);
+    ctx.quadraticCurveTo(-132, 42, 0, 34);
+    ctx.quadraticCurveTo(132, 42, 172, 8);
+    ctx.quadraticCurveTo(138, 18, 0, 12);
+    ctx.quadraticCurveTo(-138, 18, -172, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Sculpted dented cowboy crown
+    const grad = ctx.createLinearGradient(0, -100, 0, 25);
+    grad.addColorStop(0, '#d97706');
+    grad.addColorStop(0.6, '#b45309');
+    grad.addColorStop(1, '#78350f');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-104, 18);
+    ctx.quadraticCurveTo(-96, -86, -42, -92);
+    ctx.quadraticCurveTo(0, -68, 42, -92);
+    ctx.quadraticCurveTo(96, -86, 104, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Festive red ribbon band & gold sheriff star!
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.roundRect(-102, -4, 204, 22, 6);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(0, 7);
+    this._traceStar(ctx, 18, 8, 5);
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 2.5;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawEarmuffs(ctx) {
+    // Peppermint-striped headband arcing over Santa's crown down to his ears (earY=426, y=286 -> local +140)
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 20;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, 140, 152, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 14;
+    ctx.setLineDash([14, 14]);
+    ctx.beginPath();
+    ctx.arc(0, 140, 152, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Giant plush cozy ear puffs!
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * 150, 140);
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 32, 44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Fluffy white fur ring
+      ctx.fillStyle = '#fffdf9';
+      ctx.beginPath();
+      ctx.ellipse(-side * 10, 0, 18, 38, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gloss highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(side * 8, -14, 8, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  _drawPartyHat(ctx, time) {
+    const bounce = Math.sin(time * 4) * 3;
+    // Festive colorful cone hat
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-92, 26);
+    ctx.lineTo(0, -148);
+    ctx.lineTo(92, 26);
+    ctx.quadraticCurveTo(0, 42, -92, 26);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(-80, -120, 80, 30);
+    grad.addColorStop(0, '#ec4899');
+    grad.addColorStop(0.5, '#a855f7');
+    grad.addColorStop(1, '#3b82f6');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Clip colorful polka dots & diagonal festive stripes inside cone
+    ctx.save();
+    ctx.clip();
+    const dots = [
+      [-32, -25, '#fde047'], [28, -42, '#34d399'], [-12, -88, '#38bdf8'],
+      [34, 4, '#fde047'], [-46, 10, '#f472b6'], [6, -12, '#ffffff'],
+    ];
+    for (const [dx, dy, dc] of dots) {
+      ctx.fillStyle = dc;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = '#6b21a8';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    // Scalloped golden tinsel brim
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#ca8a04';
+    ctx.lineWidth = 2.5;
+    for (let i = -3; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.arc(i * 28, 28 + Math.abs(i) * 1.5, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Bouncy sparkly pom-pom on top!
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, -152 + bounce, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   _drawGoldSpecs(ctx) {
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 6;
@@ -657,6 +1038,194 @@ export class AccessoryManager {
     ctx.beginPath();
     ctx.ellipse(-42, -10, 34, 9, -0.2, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  _drawHeartShades(ctx) {
+    for (const sx of [-54, 54]) {
+      ctx.save();
+      ctx.translate(sx, 4);
+      // White retro rim
+      ctx.beginPath();
+      ctx.moveTo(0, 34);
+      ctx.bezierCurveTo(-48, 8, -46, -34, -20, -34);
+      ctx.bezierCurveTo(-6, -34, 0, -22, 0, -16);
+      ctx.bezierCurveTo(0, -22, 6, -34, 20, -34);
+      ctx.bezierCurveTo(46, -34, 48, 8, 0, 34);
+      ctx.closePath();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#ec4899';
+      ctx.lineWidth = 3.5;
+      ctx.fill();
+      ctx.stroke();
+
+      // Glossy hot-pink heart lens
+      ctx.scale(0.82, 0.82);
+      ctx.fillStyle = 'rgba(236, 72, 153, 0.84)';
+      ctx.fill();
+
+      // Glint
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(-15, -14, 9, 5, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-18, -4);
+    ctx.lineTo(18, -4);
+    ctx.stroke();
+  }
+
+  _drawTreeShades(ctx) {
+    // Novelty Christmas tree party frames!
+    for (const sx of [-54, 54]) {
+      ctx.save();
+      ctx.translate(sx, 2);
+      ctx.fillStyle = '#16a34a';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -42);
+      ctx.lineTo(-26, -8);
+      ctx.lineTo(-14, -8);
+      ctx.lineTo(-36, 28);
+      ctx.lineTo(36, 28);
+      ctx.lineTo(14, -8);
+      ctx.lineTo(26, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner dark green tinted lens
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+      ctx.beginPath();
+      ctx.roundRect(-20, -8, 40, 28, 8);
+      ctx.fill();
+
+      // Tiny gold star on each tree peak!
+      ctx.save();
+      ctx.translate(0, -44);
+      this._traceStar(ctx, 11, 5, 5);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      ctx.restore();
+      ctx.restore();
+    }
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(-22, 4);
+    ctx.lineTo(22, 4);
+    ctx.stroke();
+  }
+
+  _drawPixelShades(ctx) {
+    // Classic 8-bit "Deal With It" pixel sunglasses!
+    const p = 11; // crisp pixel block size
+    ctx.fillStyle = '#0f172a';
+    // Top bar across both eyes
+    ctx.fillRect(-10 * p, -2 * p, 20 * p, p);
+    // Left & right stepped pixel lenses
+    for (const side of [-1, 1]) {
+      const x0 = side < 0 ? -9 * p : 2 * p;
+      ctx.fillRect(x0, -1 * p, 7 * p, p);
+      ctx.fillRect(x0 + p, 0, 5 * p, p);
+      ctx.fillRect(x0 + 2 * p, 1 * p, 3 * p, p);
+
+      // Iconic white 8-bit diagonal glare pixels!
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x0 + p, -1 * p, p, p);
+      ctx.fillRect(x0 + 2 * p, 0, p, p);
+      ctx.fillRect(x0 + 3 * p, -1 * p, p, p);
+      ctx.fillStyle = '#0f172a';
+    }
+  }
+
+  _drawRainbowShades(ctx) {
+    // Retro oversized round rainbow party glasses with gold wire frames!
+    const grad = ctx.createLinearGradient(-95, -24, 95, 24);
+    grad.addColorStop(0, 'rgba(239, 68, 68, 0.78)');
+    grad.addColorStop(0.25, 'rgba(250, 204, 21, 0.78)');
+    grad.addColorStop(0.5, 'rgba(34, 197, 94, 0.78)');
+    grad.addColorStop(0.75, 'rgba(56, 189, 248, 0.78)');
+    grad.addColorStop(1, 'rgba(168, 85, 247, 0.78)');
+
+    for (const sx of [-54, 54]) {
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(sx, 2, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(sx - 12, -10, 10, 5, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-18, 0);
+    ctx.quadraticCurveTo(0, -10, 18, 0);
+    ctx.stroke();
+  }
+
+  _drawNeonVisor(ctx, time) {
+    // Futuristic glowing wrap-around party visor!
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(-114, -26, 228, 56, [14, 14, 28, 28]);
+    ctx.fill();
+    ctx.stroke();
+
+    const grad = ctx.createLinearGradient(-104, 0, 104, 0);
+    grad.addColorStop(0, '#06b6d4');
+    grad.addColorStop(0.5, '#a855f7');
+    grad.addColorStop(1, '#ec4899');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(-104, -18, 208, 40, [10, 10, 22, 22]);
+    ctx.fill();
+
+    // Animated scanning neon light bar!
+    const sweepX = Math.sin(time * 3.2) * 76;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.beginPath();
+    ctx.roundRect(sweepX - 18, -14, 36, 32, 8);
+    ctx.fill();
+  }
+
+  _drawMonocle(ctx) {
+    // Fancy golden monocle over Santa's right eye (viewer's right: +52) with dangling chain!
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(84, 8);
+    ctx.quadraticCurveTo(106, 75, 92, 138);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.36)';
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(52, 0, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner gold bezel & crisp shine
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(52, 0, 24, Math.PI * 1.15, Math.PI * 1.55);
+    ctx.stroke();
   }
 
   _drawBowtie(ctx) {
