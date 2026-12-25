@@ -1,0 +1,9 @@
+{
+  "name": "santa-salon",
+  "compatibility_date": "2026-12-25",
+  "workers_dev": false,
+  "build": {
+    "command": "mkdir -p dist && cp -R index.html styles.css manifest.json icons js dist/"
+  },
+  "assets": { "directory": "./dist" }
+}
