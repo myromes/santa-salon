@@ -59,6 +59,8 @@ const TOOL_TIPS = {
   eraser: '🧽 Rub over decor or wearables to erase!',
 };
 
+const ERASER_ICON_SVG = `<svg viewBox="0 0 48 48" fill="none"><path d="M12 29L27 14C29 12 32 12 34 14L38 18C40 20 40 23 38 25L25 38H15L10 33C8.5 31.5 10 30.5 12 29Z" fill="#FB7185" stroke="#9F1239" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 22L29 32" stroke="#FFF1F2" stroke-width="2.5"/><line x1="10" y1="38" x2="38" y2="38" stroke="#9F1239" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+
 const BRUSH_RADII = {
   small: 28,
   medium: 46,
@@ -413,7 +415,7 @@ class SantaSalonApp {
         this._setActiveTool('accessory');
         this.sound.playPop(1.3);
         this._syncUIState();
-      });
+      }, item.svg);
       card.dataset.sticker = item.id;
       stickerGrid.appendChild(card);
     });
@@ -554,10 +556,13 @@ class SantaSalonApp {
     }
 
     const soundBtn = document.getElementById('btn-sound');
+    const iconSoundOn = document.getElementById('icon-sound-on');
+    const iconSoundOff = document.getElementById('icon-sound-off');
     soundBtn.addEventListener('click', () => {
       const next = !this.sound.enabled;
       this.sound.setEnabled(next);
-      soundBtn.querySelector('.icon').textContent = next ? '🔊' : '🔇';
+      if (iconSoundOn) iconSoundOn.hidden = !next;
+      if (iconSoundOff) iconSoundOff.hidden = next;
       soundBtn.setAttribute('aria-pressed', String(next));
       soundBtn.setAttribute('aria-label', next ? 'Sound On' : 'Sound Off');
       if (next) this.sound.playPop(1.2);
@@ -581,11 +586,14 @@ class SantaSalonApp {
     });
   }
 
-  _makeItemCard(emoji, name, onClick) {
+  _makeItemCard(emoji, name, onClick, svgMarkup = null) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'item-card';
-    btn.innerHTML = `<span class="item-emoji" aria-hidden="true">${emoji}</span><span class="item-name">${name}</span>`;
+    const iconHtml = svgMarkup
+      ? `<span class="item-svg" aria-hidden="true">${svgMarkup}</span>`
+      : `<span class="item-emoji" aria-hidden="true">${emoji}</span>`;
+    btn.innerHTML = `${iconHtml}<span class="item-name">${name}</span>`;
     btn.addEventListener('click', onClick);
     return btn;
   }
@@ -696,10 +704,10 @@ class SantaSalonApp {
     if (svgTrimmer) svgTrimmer.hidden = this.activeTrimTool !== 'trimmer';
     if (svgRazor) svgRazor.hidden = this.activeTrimTool !== 'razor';
 
-    // 2. Update primary Decor icon to chosen decoration emoji (or eraser); label ALWAYS stays "Decor"!
+    // 2. Update primary Decor icon to chosen decoration SVG (or eraser SVG); label ALWAYS stays "Decor"!
     const primaryDecorIcon = document.getElementById('primary-decor-icon');
     if (primaryDecorIcon) {
-      primaryDecorIcon.textContent = this.decorMode === 'eraser' ? '🧽' : stMeta.emoji;
+      primaryDecorIcon.innerHTML = this.decorMode === 'eraser' ? ERASER_ICON_SVG : (stMeta.svg || stMeta.emoji);
     }
 
     // 3. Show/hide floating mobile S/M/L size pill strictly for brush-sized tools
@@ -738,7 +746,7 @@ class SantaSalonApp {
         if (title) title.textContent = 'Dryer';
         break;
       case 'decor':
-        if (badge) badge.textContent = this.activeTool === 'eraser' ? '🧽' : stMeta.emoji;
+        if (badge) badge.innerHTML = this.activeTool === 'eraser' ? ERASER_ICON_SVG : (stMeta.svg || stMeta.emoji);
         if (title) title.textContent = 'Decor';
         break;
       case 'wear':
@@ -1019,7 +1027,7 @@ class SantaSalonApp {
       }
 
       if (this.activeTool === 'accessory') {
-        // Either grab an existing sticker/wearable to move it, or place the selected decoration!
+        // Either grab an existing sticker/wearable to move it, or start placing/sprinkling decorations!
         const hit = this.accessories.hitTestItem(pt.x, pt.y, offsetY);
         if (hit) {
           this.pointer.draggingItem = {
@@ -1030,13 +1038,8 @@ class SantaSalonApp {
           };
           this.sound.playPop(1.25);
         } else {
-          this.accessories.addSticker(this.accessories.selectedStickerId, pt.x, pt.y - offsetY);
-          this.pointer.strokeModified = true;
-          this.santa.triggerReaction('accessory');
-          this.sound.playPop(1.0);
-          for (let i = 0; i < 8; i++) {
-            this.hair.spawnSparkle(pt.x + (Math.random() - 0.5) * 44, pt.y + (Math.random() - 0.5) * 44);
-          }
+          this.pointer.decorHoldCount = 0;
+          this._placeDecorAt(pt.x, pt.y, offsetY, false);
         }
         return;
       }
@@ -1070,6 +1073,12 @@ class SantaSalonApp {
           d.item.x = pt.x + d.dx;
           d.item.y = pt.y + d.dy - offsetY;
           this.pointer.strokeModified = true;
+        } else if (this.activeTool === 'accessory') {
+          // While holding & dragging across Santa, sprinkle fresh decor smoothly without piling on one spot!
+          const distFromLast = Math.hypot(pt.x - (this.pointer.lastDecorX || 0), pt.y - (this.pointer.lastDecorY || 0));
+          if (distFromLast >= 44) {
+            this._placeDecorAt(pt.x, pt.y, offsetY, false);
+          }
         }
         return;
       }
@@ -1106,6 +1115,62 @@ class SantaSalonApp {
     canvas.addEventListener('pointerleave', () => {
       if (!this.pointer.down) this.pointer.inside = false;
     });
+  }
+
+  // Places a decor item (or scatters non-overlapping nearby items when holding down in one spot!)
+  _placeDecorAt(x, y, offsetY, scatter = false) {
+    let placeX = x;
+    let placeY = y - offsetY;
+
+    if (scatter) {
+      const count = this.pointer.decorHoldCount || 1;
+      const minSpacing = 36;
+      const baseSpread = Math.min(125, 38 + count * 10);
+      let bestX = placeX;
+      let bestY = placeY;
+      let bestMinDist = -1;
+
+      // Try 14 candidate points around the cursor to find an open, natural non-overlapping spot!
+      for (let attempt = 0; attempt < 14; attempt++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 26 + Math.random() * baseSpread;
+        const cx = Math.max(70, Math.min(830, x + Math.cos(ang) * rad));
+        const cy = Math.max(70, Math.min(830, (y - offsetY) + Math.sin(ang) * rad));
+
+        let nearest = Infinity;
+        const existing = this.accessories.stickers;
+        for (let i = Math.max(0, existing.length - 30); i < existing.length; i++) {
+          const d = Math.hypot(existing[i].x - cx, existing[i].y - cy);
+          if (d < nearest) nearest = d;
+        }
+        if (nearest >= minSpacing) {
+          bestX = cx;
+          bestY = cy;
+          bestMinDist = nearest;
+          break;
+        }
+        if (nearest > bestMinDist) {
+          bestMinDist = nearest;
+          bestX = cx;
+          bestY = cy;
+        }
+      }
+      placeX = bestX;
+      placeY = bestY;
+    }
+
+    this.accessories.addSticker(this.accessories.selectedStickerId, placeX, placeY);
+    this.pointer.strokeModified = true;
+    this.pointer.lastDecorAt = performance.now();
+    this.pointer.lastDecorX = placeX;
+    this.pointer.lastDecorY = placeY + offsetY;
+    this.pointer.decorHoldCount = (this.pointer.decorHoldCount || 0) + 1;
+
+    this.santa.triggerReaction('accessory');
+    this.sound.playPop(0.95 + Math.min(0.45, (this.pointer.decorHoldCount % 6) * 0.08));
+    for (let i = 0; i < 6; i++) {
+      this.hair.spawnSparkle(placeX + (Math.random() - 0.5) * 40, placeY + offsetY + (Math.random() - 0.5) * 40);
+    }
   }
 
   _applyActiveToolAt(x, y, dx, dy, offsetY) {
@@ -1427,32 +1492,44 @@ class SantaSalonApp {
         if (shake > 0) {
           ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
         }
-        ctx.rotate(-0.2);
-        // Barrel
+        // Aim dryer nozzle directly toward Santa's face center (450, 445) like a real handheld fan!
+        const aimAng = Math.atan2(445 - y, 450 - x);
+        ctx.rotate(aimAng);
+        // Flip vertically when aiming left so the dryer handle always hangs naturally downward!
+        if (Math.cos(aimAng) < 0) {
+          ctx.scale(1, -1);
+        }
+        // Barrel pointing forward (+X toward Santa's face!)
         ctx.fillStyle = this.dryerStrength === 'high' ? '#9333ea' : '#a855f7';
         ctx.strokeStyle = '#581c87';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.roundRect(-16, -16, 56, 28, 12);
+        ctx.roundRect(-40, -15, 56, 28, 12);
         ctx.fill();
         ctx.stroke();
-        // Handle
+        // Nozzle lip
+        ctx.fillStyle = '#581c87';
+        ctx.beginPath();
+        ctx.roundRect(12, -13, 8, 24, 3);
+        ctx.fill();
+        // Handle hanging downward
         ctx.fillStyle = '#c084fc';
         ctx.beginPath();
-        ctx.roundRect(14, 12, 18, 36, 8);
+        ctx.roundRect(-30, 11, 18, 34, 8);
         ctx.fill();
         ctx.stroke();
-        // Wind puffs out of nozzle when active
+        // Wind puffs shooting straight out of the nozzle toward Santa's face when clicked/held!
         if (down) {
           ctx.strokeStyle = this.dryerStrength === 'high' ? '#fde047' : '#bae6fd';
-          ctx.lineWidth = this.dryerStrength === 'high' ? 3.5 : 2.5;
+          ctx.lineWidth = this.dryerStrength === 'high' ? 3.6 : 2.6;
           ctx.lineCap = 'round';
           const lines = this.dryerStrength === 'high' ? 3 : this.dryerStrength === 'low' ? 1 : 2;
+          const streamLen = this.dryerStrength === 'high' ? 28 : this.dryerStrength === 'low' ? 12 : 19;
           for (let i = 0; i < lines; i++) {
-            const ly = -8 + i * 7;
+            const ly = (i - (lines - 1) / 2) * 8;
             ctx.beginPath();
-            ctx.moveTo(-22, ly);
-            ctx.lineTo(-34 - (this.dryerStrength === 'high' ? 10 : 0), ly);
+            ctx.moveTo(24, ly);
+            ctx.lineTo(24 + streamLen, ly);
             ctx.stroke();
           }
         }
@@ -1564,6 +1641,20 @@ class SantaSalonApp {
     const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.elapsed += dt;
+
+    // Continuous hold actions (even without moving the mouse or finger!):
+    // 1. Blow Dryer acts like a real fan continuously blowing toward Santa's face while held!
+    // 2. Decor sprinkles non-overlapping decorations continuously while held!
+    if (this.pointer.down) {
+      const idleOffsetY = this.santa.getIdleOffsetY(this.elapsed);
+      if (this.activeTool === 'dryer') {
+        this._applyActiveToolAt(this.pointer.x, this.pointer.y, 0, 0, idleOffsetY);
+      } else if (this.activeTool === 'accessory' && !this.pointer.draggingItem) {
+        if (now - (this.pointer.lastDecorAt || 0) >= 165) {
+          this._placeDecorAt(this.pointer.x, this.pointer.y, idleOffsetY, true);
+        }
+      }
+    }
 
     // Update simulations (pass active sceneId so Blizzard whips hair, Space floats hair in zero-G, Disco bounces hair!)
     this.santa.update(dt, this.elapsed);

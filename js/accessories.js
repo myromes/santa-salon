@@ -31,18 +31,78 @@ export const WEARABLE_FACE = [
 ];
 
 export const STICKER_ITEMS = [
-  { id: 'bauble-red', name: 'Red Bauble', emoji: '🔴' },
-  { id: 'bauble-gold', name: 'Gold Bauble', emoji: '🟡' },
-  { id: 'bauble-blue', name: 'Blue Bauble', emoji: '🔵' },
-  { id: 'candy-cane', name: 'Candy Cane', emoji: '🍬' },
-  { id: 'snowflake', name: 'Snowflake', emoji: '❄️' },
-  { id: 'holly', name: 'Holly Berry', emoji: '🌿' },
-  { id: 'star', name: 'Gold Star', emoji: '⭐' },
-  { id: 'bow', name: 'Ribbon Bow', emoji: '🎀' },
-  { id: 'bell', name: 'Jingle Bell', emoji: '🔔' },
-  { id: 'light-bulb', name: 'Twinkle Light', emoji: '💡' },
-  { id: 'gift', name: 'Mini Gift', emoji: '🎁' },
-  { id: 'heart', name: 'Sparkle Heart', emoji: '💖' },
+  {
+    id: 'snowflake',
+    name: 'Snowflake',
+    emoji: '❄️',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><g stroke="#38BDF8" stroke-width="4" stroke-linecap="round"><path d="M24 6V42M8.4 15L39.6 33M39.6 15L8.4 33"/></g><g stroke="#BAE6FD" stroke-width="2.2" stroke-linecap="round"><path d="M19 11L24 15L29 11M19 37L24 33L29 37M12 22L17 20L15 15M36 26L31 28L33 33M36 22L31 20L33 15M12 26L17 28L15 33"/></g><circle cx="24" cy="24" r="3.5" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/></svg>`,
+  },
+  {
+    id: 'bauble-red',
+    name: 'Red Bauble',
+    emoji: '🔴',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="9" r="3.2" stroke="#B45309" stroke-width="2.2"/><rect x="19" y="10.5" width="10" height="5.5" rx="2" fill="#FACC15" stroke="#B45309" stroke-width="1.8"/><circle cx="24" cy="28" r="14.5" fill="#EF4444" stroke="#B91C1C" stroke-width="2.4"/><path d="M12 29Q24 35 36 29" stroke="#FDE047" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/><ellipse cx="18.5" cy="22" rx="4.2" ry="2.6" transform="rotate(-28 18.5 22)" fill="#FFFFFF" opacity="0.72"/></svg>`,
+  },
+  {
+    id: 'bauble-gold',
+    name: 'Gold Bauble',
+    emoji: '🟡',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="9" r="3.2" stroke="#92400E" stroke-width="2.2"/><rect x="19" y="10.5" width="10" height="5.5" rx="2" fill="#EAB308" stroke="#92400E" stroke-width="1.8"/><circle cx="24" cy="28" r="14.5" fill="#FACC15" stroke="#CA8A04" stroke-width="2.4"/><path d="M12 28Q24 22 36 28" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.65"/><ellipse cx="18.5" cy="22" rx="4.2" ry="2.6" transform="rotate(-28 18.5 22)" fill="#FFFFFF" opacity="0.82"/></svg>`,
+  },
+  {
+    id: 'bauble-blue',
+    name: 'Blue Bauble',
+    emoji: '🔵',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="9" r="3.2" stroke="#B45309" stroke-width="2.2"/><rect x="19" y="10.5" width="10" height="5.5" rx="2" fill="#FACC15" stroke="#B45309" stroke-width="1.8"/><circle cx="24" cy="28" r="14.5" fill="#38BDF8" stroke="#0369A1" stroke-width="2.4"/><path d="M12 29Q24 35 36 29" stroke="#E0F2FE" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/><ellipse cx="18.5" cy="22" rx="4.2" ry="2.6" transform="rotate(-28 18.5 22)" fill="#FFFFFF" opacity="0.78"/></svg>`,
+  },
+  {
+    id: 'candy-cane',
+    name: 'Candy Cane',
+    emoji: '🍬',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M28 40V18C28 11 16 11 16 18" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><path d="M28 40V18C28 11 16 11 16 18" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round"/><path d="M28 40V18C28 11 16 11 16 18" stroke="#EF4444" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="5 7"/></svg>`,
+  },
+  {
+    id: 'holly',
+    name: 'Holly Berry',
+    emoji: '🌿',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 26C16 14 7 18 7 25C13 31 19 30 24 26Z" fill="#16A34A" stroke="#14532D" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 26C32 14 41 18 41 25C35 31 29 30 24 26Z" fill="#22C55E" stroke="#14532D" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="28" r="4.8" fill="#EF4444" stroke="#991B1B" stroke-width="1.6"/><circle cx="28" cy="28" r="4.8" fill="#EF4444" stroke="#991B1B" stroke-width="1.6"/><circle cx="24" cy="22" r="5" fill="#F43F5E" stroke="#991B1B" stroke-width="1.6"/></svg>`,
+  },
+  {
+    id: 'star',
+    name: 'Gold Star',
+    emoji: '⭐',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 6L29.2 16.8L41 18.4L32.4 26.8L34.5 38.6L24 33L13.5 38.6L15.6 26.8L7 18.4L18.8 16.8L24 6Z" fill="#FACC15" stroke="#B45309" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 12L26.5 18L33 19" stroke="#FEF9C3" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  },
+  {
+    id: 'bow',
+    name: 'Ribbon Bow',
+    emoji: '🎀',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M21 24L13 39L20 37L24 27Z" fill="#EC4899" stroke="#9D174D" stroke-width="2"/><path d="M27 24L35 39L28 37L24 27Z" fill="#EC4899" stroke="#9D174D" stroke-width="2"/><path d="M24 23C15 11 6 16 9 25C12 31 19 27 24 23Z" fill="#F472B6" stroke="#9D174D" stroke-width="2.2"/><path d="M24 23C33 11 42 16 39 25C36 31 29 27 24 23Z" fill="#F472B6" stroke="#9D174D" stroke-width="2.2"/><circle cx="24" cy="23" r="4.8" fill="#EC4899" stroke="#9D174D" stroke-width="2.2"/></svg>`,
+  },
+  {
+    id: 'bell',
+    name: 'Jingle Bell',
+    emoji: '🔔',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="10" r="4" fill="#EF4444"/><path d="M10 34C11 18 16 12 24 12C32 12 37 18 38 34H10Z" fill="#FACC15" stroke="#A16207" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="36.5" r="4.5" fill="#B45309"/><path d="M17 19C16 23 15.5 27 15.5 30" stroke="#FEF9C3" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  },
+  {
+    id: 'light-bulb',
+    name: 'Twinkle Light',
+    emoji: '💡',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="27" r="16" fill="#34D399" opacity="0.22"/><rect x="19" y="8" width="10" height="8" rx="2.5" fill="#475569" stroke="#1E293B" stroke-width="2"/><ellipse cx="24" cy="28" rx="10.5" ry="13.5" fill="#34D399" stroke="#059669" stroke-width="2.4"/><ellipse cx="20.5" cy="23.5" rx="2.8" ry="5.2" transform="rotate(-14 20.5 23.5)" fill="#FFFFFF" opacity="0.78"/></svg>`,
+  },
+  {
+    id: 'gift',
+    name: 'Mini Gift',
+    emoji: '🎁',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><rect x="10" y="17" width="28" height="23" rx="4" fill="#EF4444" stroke="#991B1B" stroke-width="2.4"/><rect x="21" y="17" width="6" height="23" fill="#FACC15"/><rect x="10" y="25" width="28" height="6" fill="#FACC15"/><circle cx="19" cy="13" r="4.5" stroke="#EAB308" stroke-width="3"/><circle cx="29" cy="13" r="4.5" stroke="#EAB308" stroke-width="3"/></svg>`,
+  },
+  {
+    id: 'heart',
+    name: 'Sparkle Heart',
+    emoji: '💖',
+    svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 39C10 29 9 15 17 12C21 10.5 24 14 24 16.5C24 14 27 10.5 31 12C39 15 38 29 24 39Z" fill="#F43F5E" stroke="#9F1239" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="17.5" cy="18.5" rx="3.5" ry="2.1" transform="rotate(-28 17.5 18.5)" fill="#FFFFFF" opacity="0.72"/></svg>`,
+  },
 ];
 
 const ALL_WEARABLES = [...WEARABLE_HATS, ...WEARABLE_FACE];
@@ -58,7 +118,7 @@ export class AccessoryManager {
     // Free-placed stickers/ornaments anywhere on Santa
     this.stickers = []; // [{ uid, id, x, y, scale, rot, popAnim }]
     this.nextUid = 1;
-    this.selectedStickerId = 'bauble-red';
+    this.selectedStickerId = 'snowflake';
   }
 
   getWearableMeta(id) {

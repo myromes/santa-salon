@@ -13,36 +13,39 @@ const _ly = new Float32Array(NODE_COUNT);
 const _rx = new Float32Array(NODE_COUNT);
 const _ry = new Float32Array(NODE_COUNT);
 
-// Blow Dryer strength presets (Gentle 0.55x, Breezy 1.0x default, Turbo 1.85x)
+// Blow Dryer fan strength presets (Low gentle breeze, Med classic fan, High turbo gale)
 const DRYER_PROFILES = {
   low: {
     forceMul: 0.55,
-    styleMul: 0.65,
-    radiusMul: 1.35,
-    windChance: 0.48,
+    styleMul: 0.6,
+    range: 220,
+    coneSpread: 115,
+    windChance: 0.52,
     windCount: 1,
-    windSpeed: 135,
-    streakBase: 12,
-    jitter: 18,
+    windSpeed: 190,
+    streakBase: 14,
+    jitter: 20,
   },
   medium: {
     forceMul: 1.0,
     styleMul: 1.0,
-    radiusMul: 1.6,
-    windChance: 0.78,
-    windCount: 1,
-    windSpeed: 190,
-    streakBase: 16,
-    jitter: 35,
+    range: 320,
+    coneSpread: 155,
+    windChance: 0.82,
+    windCount: 2,
+    windSpeed: 280,
+    streakBase: 18,
+    jitter: 36,
   },
   high: {
     forceMul: 1.85,
     styleMul: 1.45,
-    radiusMul: 1.9,
-    windChance: 0.98,
+    range: 460,
+    coneSpread: 205,
+    windChance: 1.0,
     windCount: 3,
-    windSpeed: 295,
-    streakBase: 22,
+    windSpeed: 410,
+    streakBase: 24,
     jitter: 68,
   },
 };
@@ -620,32 +623,46 @@ export class HairEngine {
 
     if (tool === 'dryer') {
       const profile = DRYER_PROFILES[dryerStrength] || DRYER_PROFILES.medium;
-      const moveMag = Math.hypot(dx, dy);
-      const windAngle = moveMag > 1.2 ? Math.atan2(dy, dx) : Math.atan2(localY - 430, x - 450);
+      // Fan-like blow dryer: ALWAYS aims from where it is clicked/held toward Santa's face center (450, 445)!
+      const toFaceX = 450 - x;
+      const toFaceY = 445 - localY;
+      const distToFace = Math.sqrt(toFaceX * toFaceX + toFaceY * toFaceY);
+      let windAngle;
+      if (distToFace > 24) {
+        windAngle = Math.atan2(toFaceY, toFaceX);
+      } else {
+        const moveMag = Math.hypot(dx, dy);
+        windAngle = moveMag > 1.5 ? Math.atan2(dy, dx) : -Math.PI * 0.5;
+      }
       const wx = Math.cos(windAngle);
       const wy = Math.sin(windAngle);
+      const px = -wy;
+      const py = wx;
 
       if (Math.random() < profile.windChance) {
         for (let p = 0; p < profile.windCount; p++) {
-          const spd = profile.windSpeed + Math.random() * 120;
+          const lateral = (Math.random() - 0.5) * radius * 0.85;
+          const forward = 18 + Math.random() * 28;
+          const spd = profile.windSpeed + Math.random() * 115;
           this.particles.push({
             kind: 'wind',
-            x: x + (Math.random() - 0.5) * radius * 0.9,
-            y: y + (Math.random() - 0.5) * radius * 0.9,
+            x: x + wx * forward + px * lateral,
+            y: y + wy * forward + py * lateral,
             vx: wx * spd,
             vy: wy * spd,
             r: profile.streakBase + Math.random() * 20,
             angle: windAngle,
-            life: 0.24,
-            maxLife: 0.24,
+            life: dryerStrength === 'high' ? 0.34 : 0.27,
+            maxLife: dryerStrength === 'high' ? 0.34 : 0.27,
           });
         }
       }
 
-      const dryRadius = radius * profile.radiusMul;
-      const dr2 = dryRadius * dryRadius;
-      const forceScale = 440 * profile.forceMul;
-      const styleScale = 0.09 * profile.styleMul;
+      // Directional fan stream cone extending forward from nozzle (x, localY) toward Santa's face!
+      const coneRange = profile.range + radius * 1.4;
+      const maxSpread = profile.coneSpread + radius * 0.9;
+      const forceScale = 450 * profile.forceMul;
+      const styleScale = 0.065 * profile.styleMul;
       const jitter = profile.jitter;
 
       for (const s of this.strands) {
@@ -653,12 +670,20 @@ export class HairEngine {
         let hit = false;
         for (let k = 1; k <= SEGMENTS; k++) {
           const n = s.nodes[k];
-          const d2 = (n.x - x) ** 2 + (n.y - localY) ** 2;
-          if (d2 < dr2) {
-            const factor = (1 - Math.sqrt(d2) / dryRadius) * (k / SEGMENTS);
-            // Smooth wind impulse + gentle styling memory into restDirs so hair holds swoops!
-            n.vx += wx * factor * forceScale + (Math.random() - 0.5) * jitter;
-            n.vy += wy * factor * forceScale + (Math.random() - 0.5) * jitter;
+          const relX = n.x - x;
+          const relY = n.y - localY;
+          const along = relX * wx + relY * wy;
+          if (along < -radius * 0.85 || along > coneRange) continue;
+
+          const perp = Math.abs(relX * px + relY * py);
+          const tAlong = clamp((along + radius * 0.85) / (coneRange + radius * 0.85), 0, 1);
+          const allowedHalfW = radius * 0.95 + tAlong * maxSpread;
+          if (perp < allowedHalfW) {
+            const radialFalloff = 1 - perp / allowedHalfW;
+            const distFalloff = 1 - Math.max(0, along) / coneRange * 0.52;
+            const factor = radialFalloff * distFalloff * (k / SEGMENTS);
+            n.vx += wx * factor * forceScale + (Math.random() - 0.5) * jitter * radialFalloff;
+            n.vy += wy * factor * forceScale + (Math.random() - 0.5) * jitter * radialFalloff;
 
             const rd = s.restDirs[k - 1];
             rd.x = lerp(rd.x, wx, factor * styleScale);
