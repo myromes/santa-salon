@@ -129,13 +129,9 @@
             <span class="tool-label">Dryer</span>
           </button>
 
-          <button class="tool-btn" data-tool="accessory" type="button" role="radio" aria-checked="false" title="Accessories — Place & drag decorations">
-            <span class="tool-svg" aria-hidden="true">
-              <svg viewBox="0 0 48 48" fill="none">
-                <path d="M24 7L28.5 16.5L39 18L31.5 25.3L33.3 35.8L24 30.8L14.7 35.8L16.5 25.3L9 18L19.5 16.5L24 7Z" fill="#FACC15" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round"/>
-              </svg>
-            </span>
-            <span class="tool-label">Stickers</span>
+          <button class="tool-btn" data-tool="accessory" id="tool-btn-sticker" type="button" role="radio" aria-checked="false" title="Stickers — Tap to place decorations">
+            <span class="tool-svg tool-emoji-badge" id="tool-sticker-icon" aria-hidden="true">🔴</span>
+            <span class="tool-label" id="tool-sticker-label">Bauble</span>
           </button>
 
           <button class="tool-btn" data-tool="eraser" type="button" role="radio" aria-checked="false" title="Eraser — Rub away accessories & stickers">
@@ -166,17 +162,20 @@
         </div>
       </section>
 
-      <!-- Right Customization Tray (Styles, Colors, Accessories, Backdrops) -->
+      <!-- Right Customization Tray (Color, Styles, Wear, Stickers, Scene) -->
       <aside class="custom-panel" id="custom-panel" aria-label="Customization Panel">
         <nav class="panel-tabs" role="tablist" aria-label="Customization categories">
           <button class="tab-btn active" data-tab="colors" role="tab" aria-selected="true" type="button">
-            <span aria-hidden="true">🎨</span><span>Colors</span>
+            <span aria-hidden="true">🎨</span><span>Color</span>
           </button>
           <button class="tab-btn" data-tab="styles" role="tab" aria-selected="false" type="button">
             <span aria-hidden="true">💈</span><span>Styles</span>
           </button>
-          <button class="tab-btn" data-tab="accessories" role="tab" aria-selected="false" type="button">
-            <span aria-hidden="true">🎀</span><span>Extras</span>
+          <button class="tab-btn" data-tab="wear" role="tab" aria-selected="false" type="button">
+            <span aria-hidden="true">🎩</span><span>Wear</span>
+          </button>
+          <button class="tab-btn" data-tab="stickers" role="tab" aria-selected="false" type="button">
+            <span aria-hidden="true">⭐</span><span>Stickers</span>
           </button>
           <button class="tab-btn" data-tab="scenes" role="tab" aria-selected="false" type="button">
             <span aria-hidden="true">❄️</span><span>Scene</span>
@@ -186,8 +185,25 @@
           </button>
         </nav>
 
+        <!-- Pinned Always-Visible Contextual Active Tool Strip -->
+        <div class="context-bar" id="context-bar" aria-live="polite">
+          <div class="context-active-info" id="context-active-info">
+            <span class="context-badge" id="context-badge">✂️</span>
+            <span class="context-title" id="context-title">Scissors</span>
+          </div>
+          <div class="context-controls">
+            <div class="size-pills size-pills-inline" id="context-size-group" role="group" aria-label="Tool size">
+              <button class="size-pill" data-size="small" type="button" title="Small tool size">S</button>
+              <button class="size-pill active" data-size="medium" type="button" title="Medium tool size">M</button>
+              <button class="size-pill" data-size="large" type="button" title="Big tool size">L</button>
+            </div>
+            <button id="btn-context-clear" class="context-action-btn" type="button" hidden>🧹 Clear All</button>
+            <button id="btn-context-erase" class="context-action-btn" type="button" hidden>🧽 Erase</button>
+          </div>
+        </div>
+
         <div class="panel-body">
-          <!-- TAB 1: COLORS & BRUSH -->
+          <!-- TAB 1: COLORS -->
           <div class="tab-pane active" id="pane-colors" role="tabpanel">
             <div class="section-block">
               <div class="section-head">
@@ -213,24 +229,12 @@
 
             <div class="section-block">
               <div class="section-head">
-                <h2>Quick Grow & Reset</h2>
+                <h2>Quick Grow &amp; Reset</h2>
               </div>
               <div class="quick-btn-row">
                 <button id="btn-grow-hair" class="mini-btn mini-btn-green" type="button">🌱 Hair+</button>
                 <button id="btn-grow-beard" class="mini-btn mini-btn-green" type="button">🌿 Beard+</button>
                 <button id="btn-classic-hair" class="mini-btn" type="button">🎅 Classic</button>
-              </div>
-            </div>
-
-            <div class="section-block">
-              <div class="section-head">
-                <h2>Tool Size</h2>
-                <span id="brush-size-label" class="size-badge">Medium</span>
-              </div>
-              <div class="size-pills" role="group" aria-label="Tool size">
-                <button class="size-pill" data-size="small" type="button">Small</button>
-                <button class="size-pill active" data-size="medium" type="button">Medium</button>
-                <button class="size-pill" data-size="large" type="button">Big</button>
               </div>
             </div>
           </div>
@@ -252,11 +256,11 @@
             </div>
           </div>
 
-          <!-- TAB 3: ACCESSORIES & ERASER -->
-          <div class="tab-pane" id="pane-accessories" role="tabpanel">
+          <!-- TAB 3: WEARABLES (HATS, GLASSES, NECKWEAR) -->
+          <div class="tab-pane" id="pane-wear" role="tabpanel">
             <div class="section-block">
               <div class="section-head">
-                <h2>Hats & Headwear</h2>
+                <h2>Hats &amp; Headwear</h2>
                 <button id="btn-clear-acc" class="text-action" type="button">🧹 Clear All</button>
               </div>
               <div id="wearable-hats" class="card-grid"></div>
@@ -264,21 +268,31 @@
 
             <div class="section-block">
               <div class="section-head">
-                <h2>Glasses & Neckwear</h2>
+                <h2>Glasses &amp; Neckwear</h2>
               </div>
               <div id="wearable-face" class="card-grid"></div>
             </div>
+          </div>
 
+          <!-- TAB 4: DEDICATED STICKERS TAB -->
+          <div class="tab-pane" id="pane-stickers" role="tabpanel">
             <div class="section-block">
               <div class="section-head">
-                <h2>Tap to Stick Anywhere!</h2>
+                <h2>Choose a Sticker</h2>
+                <button id="btn-clear-stickers" class="text-action" type="button">🧹 Clear</button>
               </div>
-              <p class="helper-hint">Pick a sticker, then tap Santa to place it — or drag it around! Use <strong>Erase Acc.</strong> to rub them off.</p>
+              <div class="active-sticker-banner" id="active-sticker-banner">
+                <span class="active-sticker-emoji" id="active-sticker-emoji">🔴</span>
+                <div class="active-sticker-meta">
+                  <strong id="active-sticker-name">Red Bauble</strong>
+                  <span>Tap Santa to place • Drag to move</span>
+                </div>
+              </div>
               <div id="sticker-grid" class="card-grid card-grid-compact"></div>
             </div>
           </div>
 
-          <!-- TAB 4: PHOTO SCENES -->
+          <!-- TAB 5: PHOTO SCENES -->
           <div class="tab-pane" id="pane-scenes" role="tabpanel">
             <div class="section-block">
               <div class="section-head">

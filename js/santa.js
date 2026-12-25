@@ -48,6 +48,54 @@ const REACTION_LINES = {
 
 const IDLE_MOODS = ['happy', 'smirk', 'wink', 'confused', 'happy', 'smirk'];
 
+const PI2 = Math.PI * 2;
+
+// Precomputed opacity buckets for zero-allocation batched snow & star rendering
+const SNOW_STYLES_1 = ['rgba(255,255,255,0.54)', 'rgba(255,255,255,0.72)', 'rgba(255,255,255,0.90)'];
+const SNOW_STYLES_09 = ['rgba(255,255,255,0.48)', 'rgba(255,255,255,0.64)', 'rgba(255,255,255,0.82)'];
+const BLIZZ_BG_STYLES = ['rgba(255,255,255,0.39)', 'rgba(255,255,255,0.52)', 'rgba(255,255,255,0.66)'];
+const BLIZZ_FG_STYLES = ['rgba(255,255,255,0.44)', 'rgba(255,255,255,0.59)', 'rgba(255,255,255,0.75)'];
+const STAR_WARM_STYLES = ['rgba(255,250,220,0.45)', 'rgba(255,250,220,0.65)', 'rgba(255,250,220,0.84)', 'rgba(255,250,220,0.98)'];
+const STAR_GOLD_STYLES = ['rgba(255,252,215,0.42)', 'rgba(255,252,215,0.62)', 'rgba(255,252,215,0.82)', 'rgba(255,252,215,0.98)'];
+const STAR_WHITE_STYLES = ['rgba(255,255,255,0.42)', 'rgba(255,255,255,0.62)', 'rgba(255,255,255,0.82)', 'rgba(255,255,255,0.98)'];
+
+function _createOffscreen(w, h) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+// Body/head base tight bounding box (saves ~50% GPU blit area vs full 900x900)
+const BODY_CACHE_X = 140;
+const BODY_CACHE_Y = 250;
+const BODY_CACHE_W = 620;
+const BODY_CACHE_H = 676;
+
+// Cherry nose tight offscreen sprite bounds
+const NOSE_CACHE_W = 70;
+const NOSE_CACHE_H = 60;
+const NOSE_CACHE_OX = 35;
+const NOSE_CACHE_OY = 28;
+
+// Precomputed string-light bulb positions (static geometry — never moves!)
+const STRING_LIGHT_BULBS = (() => {
+  const bulbColors = ['#ff4d5a', '#facc15', '#34d399', '#38bdf8', '#f472b6'];
+  const count = 13;
+  const arr = [];
+  for (let i = 0; i < count; i++) {
+    const t = (i + 0.5) / count;
+    const x = t * 900;
+    const seg = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+    const y = (1 - seg) * (1 - seg) * (t < 0.5 ? 24 : 38)
+      + 2 * (1 - seg) * seg * 86
+      + seg * seg * (t < 0.5 ? 38 : 24);
+    arr.push({ x, y, color: bulbColors[i % bulbColors.length], idx: i });
+  }
+  return arr;
+})();
+
 export class SantaRenderer {
   constructor() {
     this.sceneId = 'salon';
@@ -67,14 +115,18 @@ export class SantaRenderer {
     this.lookY = 420;
 
     // Blizzard wind gusts
-    this.blizzardFlakes = Array.from({ length: 110 }, () => ({
-      x: Math.random() * 960,
-      y: Math.random() * 900,
-      r: 2 + Math.random() * 5.2,
-      vx: 340 + Math.random() * 320,
-      vy: 70 + Math.random() * 110,
-      alpha: 0.45 + Math.random() * 0.52,
-    }));
+    this.blizzardFlakes = Array.from({ length: 110 }, () => {
+      const alpha = 0.45 + Math.random() * 0.52;
+      return {
+        x: Math.random() * 960,
+        y: Math.random() * 900,
+        r: 2 + Math.random() * 5.2,
+        vx: 340 + Math.random() * 320,
+        vy: 70 + Math.random() * 110,
+        alpha,
+        bucket: alpha < 0.62 ? 0 : alpha < 0.79 ? 1 : 2,
+      };
+    });
 
     // Floating speech bubble
     this.speechText = '';
@@ -82,23 +134,168 @@ export class SantaRenderer {
     this.lastSpeechAt = 0;
 
     // Snowflakes
-    this.snowflakes = Array.from({ length: 56 }, () => ({
-      x: Math.random() * 900,
-      y: Math.random() * 900,
-      r: 2 + Math.random() * 4.5,
-      vy: 22 + Math.random() * 45,
-      vx: -12 + Math.random() * 24,
-      phase: Math.random() * Math.PI * 2,
-      alpha: 0.45 + Math.random() * 0.5,
-    }));
+    this.snowflakes = Array.from({ length: 56 }, () => {
+      const alpha = 0.45 + Math.random() * 0.5;
+      return {
+        x: Math.random() * 900,
+        y: Math.random() * 900,
+        r: 2 + Math.random() * 4.5,
+        vy: 22 + Math.random() * 45,
+        vx: -12 + Math.random() * 24,
+        phase: Math.random() * PI2,
+        alpha,
+        bucket: alpha < 0.62 ? 0 : alpha < 0.78 ? 1 : 2,
+      };
+    });
 
     // Twinkle stars
     this.stars = Array.from({ length: 42 }, () => ({
       x: Math.random() * 900,
       y: Math.random() * 540,
       r: 1.5 + Math.random() * 3,
-      phase: Math.random() * Math.PI * 2,
+      phase: Math.random() * PI2,
     }));
+
+    // Offscreen caches (reusable 900x900 static scene cache + static Santa body/head + cherry nose + small sprites)
+    this._backdropCache = _createOffscreen(900, 900);
+    this._backdropCacheSceneId = null;
+    this._bodyCache = null;
+    this._noseCache = null;
+    this._fireGlowCache = null;
+    this._spacePlanet1 = null;
+    this._spacePlanet2 = null;
+    this._barberGlossSprite = null;
+    this._auroraGrads = null;
+    this._auroraGradCtx = null;
+    this._cacheStats = { backdropBlits: 0, bodyBlits: 0, noseBlits: 0, backdropRebuilds: 0 };
+
+    // Build static Santa body/head & cherry nose caches once at startup
+    this._buildBodyCache();
+    this._buildNoseCache();
+  }
+
+  _buildBodyCache() {
+    const c = _createOffscreen(BODY_CACHE_W, BODY_CACHE_H);
+    if (!c) return;
+    const g = c.getContext('2d');
+    g.translate(-BODY_CACHE_X, -BODY_CACHE_Y);
+    this._renderBodyAndHeadBaseDirect(g);
+    this._bodyCache = c;
+  }
+
+  _buildNoseCache() {
+    const c = _createOffscreen(NOSE_CACHE_W, NOSE_CACHE_H);
+    if (!c) return;
+    const g = c.getContext('2d');
+    g.translate(NOSE_CACHE_OX - SANTA_GEO.noseX, NOSE_CACHE_OY - SANTA_GEO.noseY);
+    this._renderCherryNoseDirect(g);
+    this._noseCache = c;
+  }
+
+  _ensureFireGlowCache() {
+    if (this._fireGlowCache) return this._fireGlowCache;
+    // 450x450 scaled 2x is smooth and 4x cheaper than rebuilding a 900x900 radial gradient every frame
+    const c = _createOffscreen(450, 450);
+    if (!c) return null;
+    const g = c.getContext('2d');
+    const glow = g.createRadialGradient(225, 410, 20, 225, 310, 240);
+    glow.addColorStop(0, 'rgba(255, 195, 70, 1)');
+    glow.addColorStop(1, 'rgba(255, 110, 20, 0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, 450, 450);
+    this._fireGlowCache = c;
+    return c;
+  }
+
+  _ensureSpaceSprites() {
+    if (this._spacePlanet1 && this._spacePlanet2) return;
+    // Peppermint ringed planet sprite (240x150 centered at 120, 75)
+    const p1 = _createOffscreen(240, 150);
+    if (p1) {
+      const g = p1.getContext('2d');
+      g.translate(120, 75);
+      g.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+      g.lineWidth = 12;
+      g.beginPath();
+      g.ellipse(0, 0, 105, 26, -0.32, 0, PI2);
+      g.stroke();
+
+      const pg = g.createRadialGradient(-18, -18, 8, 0, 0, 58);
+      pg.addColorStop(0, '#fda4af');
+      pg.addColorStop(0.55, '#e11d48');
+      pg.addColorStop(1, '#881337');
+      g.fillStyle = pg;
+      g.beginPath();
+      g.arc(0, 0, 56, 0, PI2);
+      g.fill();
+
+      g.strokeStyle = '#fde047';
+      g.lineWidth = 10;
+      g.beginPath();
+      g.ellipse(0, 0, 105, 26, -0.32, 0, Math.PI);
+      g.stroke();
+      this._spacePlanet1 = p1;
+    }
+
+    // Blue-ice planet sprite (96x96 centered at 48, 48)
+    const p2 = _createOffscreen(96, 96);
+    if (p2) {
+      const g = p2.getContext('2d');
+      g.translate(48, 48);
+      const bg = g.createRadialGradient(-15, -15, 6, 0, 0, 42);
+      bg.addColorStop(0, '#bae6fd');
+      bg.addColorStop(0.6, '#0284c7');
+      bg.addColorStop(1, '#1e3a8a');
+      g.fillStyle = bg;
+      g.beginPath();
+      g.arc(0, 0, 40, 0, PI2);
+      g.fill();
+      this._spacePlanet2 = p2;
+    }
+  }
+
+  _ensureBackdropCache(sceneId) {
+    if (!this._backdropCache) return null;
+    if (this._backdropCacheSceneId === sceneId) return this._backdropCache;
+
+    const g = this._backdropCache.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, 900, 900);
+
+    switch (sceneId) {
+      case 'blizzard':
+        this._renderStaticBlizzard(g);
+        break;
+      case 'space':
+        this._renderStaticSpace(g);
+        break;
+      case 'beach':
+        this._renderStaticBeach(g);
+        break;
+      case 'starry':
+        this._renderStaticStarry(g);
+        break;
+      case 'fireplace':
+        this._renderStaticFireplace(g);
+        break;
+      case 'gingerbread':
+        this._renderStaticGingerbread(g);
+        break;
+      case 'disco':
+        this._renderStaticDisco(g);
+        break;
+      case 'aurora':
+        this._renderStaticAurora(g);
+        break;
+      case 'salon':
+      default:
+        this._renderStaticSalon(g);
+        break;
+    }
+
+    this._backdropCacheSceneId = sceneId;
+    this._cacheStats.backdropRebuilds++;
+    return this._backdropCache;
   }
 
   setScene(sceneId) {
@@ -319,34 +516,43 @@ export class SantaRenderer {
 
   drawBackdrop(ctx, time) {
     ctx.save();
+
+    // 1. Single fast GPU blit of the cached static backdrop for the current scene!
+    const cache = this._ensureBackdropCache(this.sceneId);
+    if (cache) {
+      ctx.drawImage(cache, 0, 0);
+      this._cacheStats.backdropBlits++;
+    }
+
+    // 2. Draw ONLY the lightweight animated elements for the active scene
     switch (this.sceneId) {
       case 'blizzard':
-        this._drawBlizzardScene(ctx, time);
+        this._drawBlizzardAnim(ctx, time);
         break;
       case 'space':
-        this._drawSpaceScene(ctx, time);
+        this._drawSpaceAnim(ctx, time);
         break;
       case 'beach':
-        this._drawBeachScene(ctx, time);
+        this._drawBeachAnim(ctx, time);
         break;
       case 'starry':
-        this._drawStarryScene(ctx, time);
+        this._drawStarryAnim(ctx, time);
         break;
       case 'fireplace':
-        this._drawFireplaceScene(ctx, time);
+        this._drawFireplaceAnim(ctx, time);
         break;
       case 'gingerbread':
-        this._drawGingerbreadScene(ctx, time);
+        this._drawGingerbreadAnim(ctx, time);
         break;
       case 'disco':
-        this._drawDiscoScene(ctx, time);
+        this._drawDiscoAnim(ctx, time);
         break;
       case 'aurora':
-        this._drawAuroraScene(ctx, time);
+        this._drawAuroraAnim(ctx, time);
         break;
       case 'salon':
       default:
-        this._drawSalonScene(ctx, time);
+        this._drawSalonAnim(ctx, time);
         break;
     }
 
@@ -362,29 +568,59 @@ export class SantaRenderer {
     ctx.restore();
   }
 
+  // Batched twinkling stars (4 draw calls total, zero per-star CSS string allocations!)
+  _drawTwinklingStars(ctx, time, speed, styles, rMul = 1, spaceStretch = false) {
+    const stars = this.stars;
+    const len = stars.length;
+    for (let b = 0; b < 4; b++) {
+      ctx.fillStyle = styles[b];
+      ctx.beginPath();
+      let any = false;
+      for (let i = 0; i < len; i++) {
+        const s = stars[i];
+        const norm = 0.5 + 0.5 * Math.sin(time * speed + s.phase);
+        const bucket = norm < 0.25 ? 0 : norm < 0.5 ? 1 : norm < 0.75 ? 2 : 3;
+        if (bucket !== b) continue;
+        const sy = spaceStretch ? (s.y * 1.55) % 880 : s.y;
+        const r = s.r * rMul;
+        ctx.moveTo(s.x + r, sy);
+        ctx.arc(s.x, sy, r, 0, PI2);
+        any = true;
+      }
+      if (any) ctx.fill();
+    }
+  }
+
   // Optional foreground atmosphere drawn OVER Santa (fierce blizzard snow gusts, disco light sparkles!)
   drawForegroundAtmosphere(ctx, time) {
     if (this.sceneId === 'blizzard') {
       ctx.save();
-      // Blowing wind streaks across foreground
+      // Blowing wind streaks across foreground (batched into 1 stroke call!)
       ctx.strokeStyle = 'rgba(224, 244, 255, 0.28)';
       ctx.lineWidth = 4;
       ctx.lineCap = 'round';
+      ctx.beginPath();
       for (let i = 0; i < 8; i++) {
         const x = ((time * 520 + i * 240) % 1160) - 180;
         const y = 110 + ((i * 113) % 720);
-        ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.quadraticCurveTo(x + 65, y - 10, x + 135, y + 8);
-        ctx.stroke();
       }
-      // Fast blowing snowballs/flakes in foreground
-      for (let i = 0; i < 40; i++) {
-        const f = this.blizzardFlakes[i];
-        ctx.fillStyle = `rgba(255, 255, 255, ${(f.alpha * 0.82).toFixed(2)})`;
+      ctx.stroke();
+
+      // Fast blowing snowballs/flakes in foreground (batched into 3 alpha buckets!)
+      for (let b = 0; b < 3; b++) {
+        ctx.fillStyle = BLIZZ_FG_STYLES[b];
         ctx.beginPath();
-        ctx.ellipse(f.x, f.y, f.r * 1.45, f.r * 0.85, 0.2, 0, Math.PI * 2);
-        ctx.fill();
+        let any = false;
+        for (let i = 0; i < 40; i++) {
+          const f = this.blizzardFlakes[i];
+          if (f.bucket !== b) continue;
+          ctx.moveTo(f.x + f.r * 1.45, f.y);
+          ctx.ellipse(f.x, f.y, f.r * 1.45, f.r * 0.85, 0.2, 0, PI2);
+          any = true;
+        }
+        if (any) ctx.fill();
       }
       ctx.restore();
     } else if (this.sceneId === 'disco') {
@@ -398,14 +634,16 @@ export class SantaRenderer {
         ctx.fillStyle = cols[i % cols.length];
         ctx.globalAlpha = pulse;
         ctx.beginPath();
-        ctx.arc(x, y, 8 + (i % 3) * 5, 0, Math.PI * 2);
+        ctx.arc(x, y, 8 + (i % 3) * 5, 0, PI2);
         ctx.fill();
       }
       ctx.restore();
     }
   }
 
-  _drawSalonScene(ctx, time) {
+  // ==================== STATIC SCENE CACHES + LIGHTWEIGHT ANIMATORS ====================
+
+  _renderStaticSalon(ctx) {
     // Cozy warm wood-paneled North Pole barbershop wall
     const wallGrad = ctx.createLinearGradient(0, 0, 0, 900);
     wallGrad.addColorStop(0, '#1f5a5e');
@@ -440,45 +678,20 @@ export class SantaRenderer {
     // Moon
     ctx.fillStyle = '#fff5cc';
     ctx.beginPath();
-    ctx.arc(635, 195, 40, 0, Math.PI * 2);
+    ctx.arc(635, 195, 40, 0, PI2);
     ctx.fill();
-
-    // Twinkling stars in window
-    for (const s of this.stars) {
-      const a = 0.4 + 0.6 * Math.sin(time * 2.5 + s.phase);
-      ctx.fillStyle = `rgba(255, 250, 220, ${a.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
 
     // Snowy hills & tiny pine silhouettes
     ctx.fillStyle = '#d7effa';
     ctx.beginPath();
-    ctx.ellipse(290, 680, 260, 120, 0, 0, Math.PI * 2);
-    ctx.ellipse(640, 695, 280, 120, 0, 0, Math.PI * 2);
+    ctx.ellipse(290, 680, 260, 120, 0, 0, PI2);
+    ctx.ellipse(640, 695, 280, 120, 0, 0, PI2);
     ctx.fill();
 
-    // Tiny distant pine trees
     this._drawTinyPine(ctx, 225, 585, 0.9);
     this._drawTinyPine(ctx, 275, 600, 0.65);
     this._drawTinyPine(ctx, 665, 595, 0.85);
     this._drawTinyPine(ctx, 710, 610, 0.6);
-
-    // Snow falling inside window
-    if (this.snowEnabled) {
-      this._drawSnowflakes(ctx, 0.9);
-    }
-
-    // Window panes
-    ctx.strokeStyle = 'rgba(255, 245, 226, 0.35)';
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.moveTo(450, 65);
-    ctx.lineTo(450, 740);
-    ctx.moveTo(160, 390);
-    ctx.lineTo(740, 390);
-    ctx.stroke();
     ctx.restore();
 
     // Wooden window arch frame
@@ -491,9 +704,9 @@ export class SantaRenderer {
     ctx.closePath();
     ctx.stroke();
 
-    // Two North Pole candy barber poles on left & right!
-    this._drawBarberPole(ctx, 78, 250, 44, 340, time);
-    this._drawBarberPole(ctx, 822, 250, 44, 340, -time);
+    // Static barber pole glass cylinder bases & gold caps/orbs (stripes animate inside glass!)
+    this._drawBarberPoleFrame(ctx, 78, 250, 44, 340);
+    this._drawBarberPoleFrame(ctx, 822, 250, 44, 340);
 
     // Wooden wainscoting bottom shelf
     const woodGrad = ctx.createLinearGradient(0, 715, 0, 900);
@@ -503,6 +716,38 @@ export class SantaRenderer {
     ctx.fillRect(0, 725, 900, 175);
     ctx.fillStyle = '#c48342';
     ctx.fillRect(0, 718, 900, 14);
+  }
+
+  _drawSalonAnim(ctx, time) {
+    // 1. Twinkling stars, window snow & window panes inside arch
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(450, 355, 281, Math.PI, 0, false);
+    ctx.lineTo(731, 718);
+    ctx.lineTo(169, 718);
+    ctx.closePath();
+    ctx.clip();
+
+    this._drawTwinklingStars(ctx, time, 2.5, STAR_WARM_STYLES, 1, false);
+
+    if (this.snowEnabled) {
+      this._drawSnowflakes(ctx, 0.9);
+    }
+
+    // Translucent window panes over snow
+    ctx.strokeStyle = 'rgba(255, 245, 226, 0.35)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(450, 65);
+    ctx.lineTo(450, 718);
+    ctx.moveTo(160, 390);
+    ctx.lineTo(740, 390);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Animated candy-cane stripes inside left & right barber poles
+    this._drawBarberPoleStripes(ctx, 78, 250, 44, 340, time);
+    this._drawBarberPoleStripes(ctx, 822, 250, 44, 340, -time);
   }
 
   _drawTinyPine(ctx, x, y, s) {
@@ -521,41 +766,12 @@ export class SantaRenderer {
     ctx.restore();
   }
 
-  _drawBarberPole(ctx, cx, topY, w, h, time) {
+  _drawBarberPoleFrame(ctx, cx, topY, w, h) {
     ctx.save();
-    // Glass cylinder clip
     ctx.beginPath();
     ctx.roundRect(cx - w / 2, topY, w, h, 16);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.save();
-    ctx.clip();
-
-    // Animated candy-cane spiral stripes
-    const offset = ((time * 36) % 60 + 60) % 60;
-    ctx.lineWidth = 18;
-    for (let y = topY - 120; y < topY + h + 120; y += 60) {
-      ctx.strokeStyle = '#e02f3c';
-      ctx.beginPath();
-      ctx.moveTo(cx - w, y + offset);
-      ctx.lineTo(cx + w, y + offset + 38);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#1f8a5b';
-      ctx.beginPath();
-      ctx.moveTo(cx - w, y + offset + 30);
-      ctx.lineTo(cx + w, y + offset + 68);
-      ctx.stroke();
-    }
-    // Gloss shine
-    const shine = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
-    shine.addColorStop(0, 'rgba(0,0,0,0.16)');
-    shine.addColorStop(0.28, 'rgba(255,255,255,0.45)');
-    shine.addColorStop(0.55, 'rgba(255,255,255,0)');
-    shine.addColorStop(1, 'rgba(0,0,0,0.22)');
-    ctx.fillStyle = shine;
-    ctx.fillRect(cx - w / 2, topY, w, h);
-    ctx.restore();
 
     // Gold caps
     ctx.fillStyle = '#eab308';
@@ -568,13 +784,68 @@ export class SantaRenderer {
     ctx.stroke();
     // Top gold orb
     ctx.beginPath();
-    ctx.arc(cx, topY - 22, 12, 0, Math.PI * 2);
+    ctx.arc(cx, topY - 22, 12, 0, PI2);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
   }
 
-  _drawBlizzardScene(ctx, time) {
+  _drawBarberPoleStripes(ctx, cx, topY, w, h, time) {
+    const x0 = cx - w / 2;
+    const innerTop = topY + 6;
+    const innerH = h - 12;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, innerTop, w, innerH);
+    ctx.clip();
+
+    // Clean white glass background (since static cache has white too, repainting only visible rect is super cheap)
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x0, innerTop, w, innerH);
+
+    // Animated candy-cane spiral stripes (batched into 2 strokes: red + green!)
+    const offset = ((time * 36) % 60 + 60) % 60;
+    ctx.lineWidth = 18;
+
+    ctx.strokeStyle = '#e02f3c';
+    ctx.beginPath();
+    for (let y = topY - 120; y < topY + h + 120; y += 60) {
+      ctx.moveTo(cx - w, y + offset);
+      ctx.lineTo(cx + w, y + offset + 38);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#1f8a5b';
+    ctx.beginPath();
+    for (let y = topY - 120; y < topY + h + 120; y += 60) {
+      ctx.moveTo(cx - w, y + offset + 30);
+      ctx.lineTo(cx + w, y + offset + 68);
+    }
+    ctx.stroke();
+
+    // Cached cylindrical glass gloss sprite (works cleanly on both main canvas & Selfie offscreen canvas!)
+    if (!this._barberGlossSprite) {
+      const sp = _createOffscreen(44, 1);
+      if (sp) {
+        const sg = sp.getContext('2d');
+        const shine = sg.createLinearGradient(0, 0, 44, 0);
+        shine.addColorStop(0, 'rgba(0,0,0,0.16)');
+        shine.addColorStop(0.28, 'rgba(255,255,255,0.45)');
+        shine.addColorStop(0.55, 'rgba(255,255,255,0)');
+        shine.addColorStop(1, 'rgba(0,0,0,0.22)');
+        sg.fillStyle = shine;
+        sg.fillRect(0, 0, 44, 1);
+        this._barberGlossSprite = sp;
+      }
+    }
+    if (this._barberGlossSprite) {
+      ctx.drawImage(this._barberGlossSprite, x0, innerTop, w, innerH);
+    }
+    ctx.restore();
+  }
+
+  _renderStaticBlizzard(ctx) {
     // Dramatic icy blue-grey Arctic storm sky
     const grad = ctx.createLinearGradient(0, 0, 0, 900);
     grad.addColorStop(0, '#1e3a5f');
@@ -600,49 +871,60 @@ export class SantaRenderer {
     // Sweeping snowy drifts
     ctx.fillStyle = '#e8f6ff';
     ctx.beginPath();
-    ctx.ellipse(260, 825, 430, 150, -0.05, 0, Math.PI * 2);
-    ctx.ellipse(690, 845, 420, 155, 0.04, 0, Math.PI * 2);
+    ctx.ellipse(260, 825, 430, 150, -0.05, 0, PI2);
+    ctx.ellipse(690, 845, 420, 155, 0.04, 0, PI2);
     ctx.fill();
+  }
 
+  _drawBlizzardAnim(ctx, time) {
     // Frosted pine trees bending in the fierce blizzard gale!
     const bend = 0.24 + Math.sin(time * 4.2) * 0.08;
-    for (const [tx, ty, sc] of [[115, 760, 1.45], [205, 780, 1.0], [745, 755, 1.35], [835, 785, 0.95]]) {
+    const trees = [[115, 760, 1.45], [205, 780, 1.0], [745, 755, 1.35], [835, 785, 0.95]];
+    for (let t = 0; t < trees.length; t++) {
+      const [tx, ty, sc] = trees[t];
       ctx.save();
       ctx.translate(tx, ty);
       ctx.transform(1, 0, bend, 1, 0, 0); // wind shear!
       ctx.scale(sc, sc);
       ctx.fillStyle = '#2d5e66';
+      ctx.beginPath();
       for (let i = 0; i < 3; i++) {
-        ctx.beginPath();
         ctx.moveTo(0, -110 + i * 30);
         ctx.lineTo(-42 - i * 10, -40 + i * 32);
         ctx.lineTo(42 + i * 10, -40 + i * 32);
         ctx.closePath();
-        ctx.fill();
-        // Snow-dusted pine boughs
-        ctx.fillStyle = '#eef8ff';
-        ctx.beginPath();
+      }
+      ctx.fill();
+      // Snow-dusted pine boughs
+      ctx.fillStyle = '#eef8ff';
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
         ctx.moveTo(0, -110 + i * 30);
         ctx.lineTo(-18 - i * 4, -84 + i * 30);
         ctx.lineTo(18 + i * 4, -84 + i * 30);
         ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#2d5e66';
       }
+      ctx.fill();
       ctx.restore();
     }
 
-    // Background blowing snow particles
-    for (let i = 40; i < this.blizzardFlakes.length; i++) {
-      const f = this.blizzardFlakes[i];
-      ctx.fillStyle = `rgba(255, 255, 255, ${(f.alpha * 0.72).toFixed(2)})`;
+    // Background blowing snow particles (batched into 3 alpha buckets!)
+    for (let b = 0; b < 3; b++) {
+      ctx.fillStyle = BLIZZ_BG_STYLES[b];
       ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fill();
+      let any = false;
+      for (let i = 40; i < this.blizzardFlakes.length; i++) {
+        const f = this.blizzardFlakes[i];
+        if (f.bucket !== b) continue;
+        ctx.moveTo(f.x + f.r, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, PI2);
+        any = true;
+      }
+      if (any) ctx.fill();
     }
   }
 
-  _drawSpaceScene(ctx, time) {
+  _renderStaticSpace(ctx) {
     // Deep galactic cosmos gradient
     const grad = ctx.createRadialGradient(450, 380, 60, 450, 450, 650);
     grad.addColorStop(0, '#2a1659');
@@ -662,54 +944,25 @@ export class SantaRenderer {
       ng.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = ng;
       ctx.beginPath();
-      ctx.arc(nx, ny, r, 0, Math.PI * 2);
+      ctx.arc(nx, ny, r, 0, PI2);
       ctx.fill();
     }
 
-    // Twinkling stars
-    for (const s of this.stars) {
-      const a = 0.35 + 0.65 * Math.sin(time * 3.1 + s.phase);
-      ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(s.x, (s.y * 1.55) % 880, s.r * 1.15, 0, Math.PI * 2);
-      ctx.fill();
+    this._ensureSpaceSprites();
+  }
+
+  _drawSpaceAnim(ctx, time) {
+    // Twinkling stars (batched into 4 calls)
+    this._drawTwinklingStars(ctx, time, 3.1, STAR_WHITE_STYLES, 1.15, true);
+
+    // Cached floating planets (0 radial gradients per frame!)
+    this._ensureSpaceSprites();
+    if (this._spacePlanet1) {
+      ctx.drawImage(this._spacePlanet1, 155 - 120, 200 + Math.sin(time * 0.9) * 10 - 75);
     }
-
-    // Ringed peppermint planet on top-left!
-    ctx.save();
-    ctx.translate(155, 200 + Math.sin(time * 0.9) * 10);
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
-    ctx.lineWidth = 12;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 105, 26, -0.32, 0, Math.PI * 2);
-    ctx.stroke();
-
-    const pg = ctx.createRadialGradient(-18, -18, 8, 0, 0, 58);
-    pg.addColorStop(0, '#fda4af');
-    pg.addColorStop(0.55, '#e11d48');
-    pg.addColorStop(1, '#881337');
-    ctx.fillStyle = pg;
-    ctx.beginPath();
-    ctx.arc(0, 0, 56, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Front half of ring
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 105, 26, -0.32, 0, Math.PI);
-    ctx.stroke();
-    ctx.restore();
-
-    // Blue-ice planet on top-right
-    const bg = ctx.createRadialGradient(745, 165, 6, 760, 180, 42);
-    bg.addColorStop(0, '#bae6fd');
-    bg.addColorStop(0.6, '#0284c7');
-    bg.addColorStop(1, '#1e3a8a');
-    ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.arc(760, 180 + Math.cos(time * 0.8) * 8, 40, 0, Math.PI * 2);
-    ctx.fill();
+    if (this._spacePlanet2) {
+      ctx.drawImage(this._spacePlanet2, 760 - 48, 180 + Math.cos(time * 0.8) * 8 - 48);
+    }
 
     // Shooting holiday comet streaking across sky!
     const cometT = (time * 0.28) % 1;
@@ -727,11 +980,11 @@ export class SantaRenderer {
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 5, 0, PI2);
     ctx.fill();
   }
 
-  _drawBeachScene(ctx, time) {
+  _renderStaticBeach(ctx) {
     // Bright sunny tropical sky
     const sky = ctx.createLinearGradient(0, 0, 0, 620);
     sky.addColorStop(0, '#0ea5e9');
@@ -740,35 +993,6 @@ export class SantaRenderer {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 900, 640);
 
-    // Radiant spinning cartoon sun
-    ctx.save();
-    ctx.translate(745, 145);
-    ctx.rotate(time * 0.35);
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 10; i++) {
-      const a = (i * Math.PI) / 5;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 62, Math.sin(a) * 62);
-      ctx.lineTo(Math.cos(a) * 86, Math.sin(a) * 86);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.arc(0, 0, 50, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Soft puffy clouds drifting slowly
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    const cloudX = ((time * 16) % 1080) - 120;
-    ctx.beginPath();
-    ctx.arc(cloudX, 145, 34, 0, Math.PI * 2);
-    ctx.arc(cloudX + 34, 138, 42, 0, Math.PI * 2);
-    ctx.arc(cloudX + 74, 146, 30, 0, Math.PI * 2);
-    ctx.fill();
-
     // Sparkling turquoise ocean
     const sea = ctx.createLinearGradient(0, 550, 0, 740);
     sea.addColorStop(0, '#0284c7');
@@ -776,25 +1000,59 @@ export class SantaRenderer {
     ctx.fillStyle = sea;
     ctx.fillRect(0, 550, 900, 210);
 
+    // Solid golden sand base + curved shore
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(0, 750, 900, 150);
+    ctx.beginPath();
+    ctx.ellipse(450, 845, 620, 155, 0, 0, PI2);
+    ctx.fill();
+  }
+
+  _drawBeachAnim(ctx, time) {
+    // Radiant spinning cartoon sun
+    ctx.save();
+    ctx.translate(745, 145);
+    ctx.rotate(time * 0.35);
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      ctx.moveTo(ca * 62, sa * 62);
+      ctx.lineTo(ca * 86, sa * 86);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, 0, 50, 0, PI2);
+    ctx.fill();
+    ctx.restore();
+
+    // Soft puffy clouds drifting slowly
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    const cloudX = ((time * 16) % 1080) - 120;
+    ctx.beginPath();
+    ctx.arc(cloudX, 145, 34, 0, PI2);
+    ctx.arc(cloudX + 34, 138, 42, 0, PI2);
+    ctx.arc(cloudX + 74, 146, 30, 0, PI2);
+    ctx.fill();
+
     // Gentle animated white wave foam
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
     ctx.lineWidth = 6;
+    ctx.beginPath();
     for (let row = 0; row < 2; row++) {
-      ctx.beginPath();
       const baseY = 605 + row * 56;
       for (let x = 0; x <= 900; x += 30) {
         const y = baseY + Math.sin(x * 0.025 + time * 2.4 + row * 2) * 8;
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.stroke();
     }
-
-    // Golden warm sandy beach
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath();
-    ctx.ellipse(450, 845, 620, 155, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.stroke();
 
     // Festive palm tree on the left swaying gently with twinkling Christmas bulbs!
     ctx.save();
@@ -811,10 +1069,10 @@ export class SantaRenderer {
 
     // Fronds
     ctx.translate(78, -510);
+    ctx.fillStyle = '#16a34a';
     for (const ang of [-2.4, -1.7, -0.9, -0.15, 0.55]) {
       ctx.save();
       ctx.rotate(ang);
-      ctx.fillStyle = '#16a34a';
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.quadraticCurveTo(75, -36, 148, 12);
@@ -827,13 +1085,13 @@ export class SantaRenderer {
     for (const [bx, by, bc] of bulbs) {
       ctx.fillStyle = bc;
       ctx.beginPath();
-      ctx.arc(bx, by, 10, 0, Math.PI * 2);
+      ctx.arc(bx, by, 10, 0, PI2);
       ctx.fill();
     }
     ctx.restore();
   }
 
-  _drawStarryScene(ctx, time) {
+  _renderStaticStarry(ctx) {
     const grad = ctx.createLinearGradient(0, 0, 0, 900);
     grad.addColorStop(0, '#09112b');
     grad.addColorStop(0.55, '#19356e');
@@ -848,41 +1106,37 @@ export class SantaRenderer {
     moonGlow.addColorStop(1, 'rgba(255, 238, 165, 0)');
     ctx.fillStyle = moonGlow;
     ctx.beginPath();
-    ctx.arc(710, 165, 160, 0, Math.PI * 2);
+    ctx.arc(710, 165, 160, 0, PI2);
     ctx.fill();
 
     ctx.fillStyle = '#fff8d4';
     ctx.beginPath();
-    ctx.arc(710, 165, 58, 0, Math.PI * 2);
+    ctx.arc(710, 165, 58, 0, PI2);
     ctx.fill();
 
+    // Snowy hills
+    ctx.fillStyle = '#e6f6ff';
+    ctx.beginPath();
+    ctx.ellipse(240, 860, 420, 150, 0, 0, PI2);
+    ctx.ellipse(720, 880, 420, 160, 0, 0, PI2);
+    ctx.fill();
+  }
+
+  _drawStarryAnim(ctx, time) {
     // Cute tiny distant sleigh silhouette gliding across the sky!
     const sx = ((time * 42) % 1060) - 80;
     const sy = 165 + Math.sin(time * 2.2) * 14;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
     ctx.beginPath();
     ctx.roundRect(sx, sy, 26, 10, 4);
-    ctx.arc(sx + 38, sy - 2, 5, 0, Math.PI * 2);
-    ctx.arc(sx + 54, sy - 4, 5, 0, Math.PI * 2);
+    ctx.arc(sx + 38, sy - 2, 5, 0, PI2);
+    ctx.arc(sx + 54, sy - 4, 5, 0, PI2);
     ctx.fill();
 
-    for (const s of this.stars) {
-      const a = 0.35 + 0.65 * Math.sin(time * 2.8 + s.phase);
-      ctx.fillStyle = `rgba(255, 252, 215, ${a.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r * 1.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Snowy hills
-    ctx.fillStyle = '#e6f6ff';
-    ctx.beginPath();
-    ctx.ellipse(240, 860, 420, 150, 0, 0, Math.PI * 2);
-    ctx.ellipse(720, 880, 420, 160, 0, 0, Math.PI * 2);
-    ctx.fill();
+    this._drawTwinklingStars(ctx, time, 2.8, STAR_GOLD_STYLES, 1.2, false);
   }
 
-  _drawFireplaceScene(ctx, time) {
+  _renderStaticFireplace(ctx) {
     const grad = ctx.createRadialGradient(450, 560, 60, 450, 450, 650);
     grad.addColorStop(0, '#9c3a18');
     grad.addColorStop(0.55, '#591e14');
@@ -890,7 +1144,7 @@ export class SantaRenderer {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 900, 900);
 
-    // Warm brick pattern
+    // Warm brick pattern (176 bricks rendered ONCE into static cache!)
     ctx.fillStyle = 'rgba(255, 185, 110, 0.06)';
     for (let row = 0; row < 16; row++) {
       const offset = (row % 2) * 50;
@@ -899,19 +1153,23 @@ export class SantaRenderer {
       }
     }
 
-    // Flickering firelight glow
-    const flicker = 0.24 + Math.sin(time * 9) * 0.04 + Math.cos(time * 14) * 0.03;
-    const glow = ctx.createRadialGradient(450, 820, 40, 450, 620, 480);
-    glow.addColorStop(0, `rgba(255, 195, 70, ${flicker + 0.25})`);
-    glow.addColorStop(1, 'rgba(255, 110, 20, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 900, 900);
-
     // Mantle & hanging stockings on left/right
     ctx.fillStyle = '#6b3319';
     ctx.fillRect(0, 155, 900, 32);
     this._drawStocking(ctx, 130, 185, '#dc2626');
     this._drawStocking(ctx, 770, 185, '#16a34a');
+  }
+
+  _drawFireplaceAnim(ctx, time) {
+    // Flickering firelight glow using cached radial texture (0 radial gradients per frame!)
+    const flicker = 0.49 + Math.sin(time * 9) * 0.04 + Math.cos(time * 14) * 0.03;
+    const glowTex = this._ensureFireGlowCache();
+    if (glowTex) {
+      ctx.save();
+      ctx.globalAlpha = flicker;
+      ctx.drawImage(glowTex, 0, 0, 900, 900);
+      ctx.restore();
+    }
   }
 
   _drawStocking(ctx, x, y, color) {
@@ -929,7 +1187,7 @@ export class SantaRenderer {
     ctx.restore();
   }
 
-  _drawGingerbreadScene(ctx, time) {
+  _renderStaticGingerbread(ctx) {
     const grad = ctx.createLinearGradient(0, 0, 0, 900);
     grad.addColorStop(0, '#ffd6e7');
     grad.addColorStop(0.55, '#ffeaf2');
@@ -937,41 +1195,47 @@ export class SantaRenderer {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 900, 900);
 
-    // Giant lollipop decorations
-    const pops = [
-      { x: 115, y: 310, r: 58, c1: '#ef4444', c2: '#fff' },
-      { x: 785, y: 290, r: 64, c1: '#10b981', c2: '#fff' },
-      { x: 140, y: 580, r: 42, c1: '#3b82f6', c2: '#fff' },
-      { x: 765, y: 575, r: 46, c1: '#ec4899', c2: '#fff' },
-    ];
-    for (const p of pops) {
-      ctx.save();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x, 900);
-      ctx.stroke();
+    // Static lollipop sticks
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(115, 310); ctx.lineTo(115, 900);
+    ctx.moveTo(785, 290); ctx.lineTo(785, 900);
+    ctx.moveTo(140, 580); ctx.lineTo(140, 900);
+    ctx.moveTo(765, 575); ctx.lineTo(765, 900);
+    ctx.stroke();
+  }
 
+  _drawGingerbreadAnim(ctx, time) {
+    const pops = [
+      { x: 115, y: 310, r: 58, c1: '#ef4444' },
+      { x: 785, y: 290, r: 64, c1: '#10b981' },
+      { x: 140, y: 580, r: 42, c1: '#3b82f6' },
+      { x: 765, y: 575, r: 46, c1: '#ec4899' },
+    ];
+    const rot = time * 0.4;
+    for (let pIdx = 0; pIdx < pops.length; pIdx++) {
+      const p = pops[pIdx];
+      ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.rotate(time * 0.4);
-      ctx.fillStyle = p.c2;
+      ctx.rotate(rot);
+      ctx.fillStyle = '#fff';
       ctx.beginPath();
-      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.arc(0, 0, p.r, 0, PI2);
       ctx.fill();
       ctx.fillStyle = p.c1;
+      ctx.beginPath();
       for (let i = 0; i < 6; i++) {
-        ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.arc(0, 0, p.r, (i * Math.PI) / 3, (i * Math.PI) / 3 + Math.PI / 6);
         ctx.closePath();
-        ctx.fill();
       }
+      ctx.fill();
       ctx.restore();
     }
   }
 
-  _drawDiscoScene(ctx, time) {
+  _renderStaticDisco(ctx) {
     const grad = ctx.createLinearGradient(0, 0, 900, 900);
     grad.addColorStop(0, '#1e0b36');
     grad.addColorStop(0.5, '#3b0d59');
@@ -979,14 +1243,35 @@ export class SantaRenderer {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 900, 900);
 
+    // Hanging string & disco ball base sphere (radial gradient cached once!)
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(450, 0);
+    ctx.lineTo(450, 56);
+    ctx.stroke();
+
+    const ballGrad = ctx.createRadialGradient(435, 76, 8, 450, 88, 42);
+    ballGrad.addColorStop(0, '#ffffff');
+    ballGrad.addColorStop(0.55, '#cbd5e1');
+    ballGrad.addColorStop(1, '#475569');
+    ctx.fillStyle = ballGrad;
+    ctx.beginPath();
+    ctx.arc(450, 88, 40, 0, PI2);
+    ctx.fill();
+  }
+
+  _drawDiscoAnim(ctx, time) {
     // Pulsing neon dance floor grid at bottom!
     const pulse = 0.5 + 0.5 * Math.sin(time * 11.2);
     const tileColors = ['#ec4899', '#38bdf8', '#facc15', '#a855f7', '#34d399'];
+    const phase = Math.floor(time * 3);
+    const aEven = 0.16 + pulse * 0.22;
+    const aOdd = 0.16 + (1 - pulse) * 0.16;
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 9; col++) {
-        const c = tileColors[(row * 3 + col + Math.floor(time * 3)) % tileColors.length];
-        ctx.fillStyle = c;
-        ctx.globalAlpha = 0.16 + ((row + col) % 2 === 0 ? pulse * 0.22 : (1 - pulse) * 0.16);
+        ctx.fillStyle = tileColors[(row * 3 + col + phase) % 5];
+        ctx.globalAlpha = (row + col) % 2 === 0 ? aEven : aOdd;
         ctx.fillRect(col * 102, 725 + row * 60, 96, 54);
       }
     }
@@ -1008,33 +1293,17 @@ export class SantaRenderer {
       ctx.restore();
     }
 
-    // Spinning mirrored disco ball at top!
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(450, 0);
-    ctx.lineTo(450, 56);
-    ctx.stroke();
-
-    const ballGrad = ctx.createRadialGradient(435, 76, 8, 450, 88, 42);
-    ballGrad.addColorStop(0, '#ffffff');
-    ballGrad.addColorStop(0.55, '#cbd5e1');
-    ballGrad.addColorStop(1, '#475569');
-    ctx.fillStyle = ballGrad;
-    ctx.beginPath();
-    ctx.arc(450, 88, 40, 0, Math.PI * 2);
-    ctx.fill();
-
     // Shimmering mirrored tiles rotating across disco ball
     ctx.save();
     ctx.beginPath();
-    ctx.arc(450, 88, 39, 0, Math.PI * 2);
+    ctx.arc(450, 88, 39, 0, PI2);
     ctx.clip();
     const spinOff = (time * 32) % 16;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
     for (let ry = 54; ry <= 122; ry += 14) {
+      const rowBit = Math.floor(ry / 14);
       for (let rx = 406 + spinOff; rx <= 496; rx += 16) {
-        if ((Math.floor(rx / 16) + Math.floor(ry / 14)) % 2 === 0) {
+        if ((Math.floor(rx / 16) + rowBit) % 2 === 0) {
           ctx.fillRect(rx, ry, 10, 10);
         }
       }
@@ -1042,48 +1311,54 @@ export class SantaRenderer {
     ctx.restore();
   }
 
-  _drawAuroraScene(ctx, time) {
+  _renderStaticAurora(ctx) {
     const grad = ctx.createLinearGradient(0, 0, 0, 900);
     grad.addColorStop(0, '#071426');
     grad.addColorStop(0.6, '#0d2b45');
     grad.addColorStop(1, '#16425b');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 900, 900);
+  }
+
+  _drawAuroraAnim(ctx, time) {
+    // Cache the 3 vertical aurora linear gradients per-context (eliminates 3 gradient allocations per frame!)
+    let grads = this._auroraGradCtx === ctx ? this._auroraGrads : null;
+    if (!grads) {
+      const stops = [
+        ['rgba(52, 211, 153, 0.42)', 'rgba(52, 211, 153, 0)'],
+        ['rgba(56, 189, 248, 0.36)', 'rgba(56, 189, 248, 0)'],
+        ['rgba(168, 85, 247, 0.32)', 'rgba(168, 85, 247, 0)'],
+      ];
+      grads = stops.map(([c0, c1], layer) => {
+        const baseY = 180 + layer * 90;
+        const ag = ctx.createLinearGradient(0, baseY - 60, 0, baseY + 180);
+        ag.addColorStop(0, c0);
+        ag.addColorStop(1, c1);
+        return ag;
+      });
+      if (!this._auroraGrads) {
+        this._auroraGrads = grads;
+        this._auroraGradCtx = ctx;
+      }
+    }
 
     // Ribbons of northern lights
     for (let layer = 0; layer < 3; layer++) {
-      ctx.save();
-      ctx.beginPath();
       const baseY = 180 + layer * 90;
+      const tOff = time * (0.9 + layer * 0.3) + layer;
+      ctx.beginPath();
       ctx.moveTo(0, baseY);
       for (let x = 0; x <= 900; x += 45) {
-        const y = baseY + Math.sin(x * 0.008 + time * (0.9 + layer * 0.3) + layer) * 58;
-        ctx.lineTo(x, y);
+        ctx.lineTo(x, baseY + Math.sin(x * 0.008 + tOff) * 58);
       }
       ctx.lineTo(900, baseY + 180);
       ctx.lineTo(0, baseY + 180);
       ctx.closePath();
-
-      const ag = ctx.createLinearGradient(0, baseY - 60, 0, baseY + 180);
-      const colors = [
-        ['rgba(52, 211, 153, 0.42)', 'rgba(52, 211, 153, 0)'],
-        ['rgba(56, 189, 248, 0.36)', 'rgba(56, 189, 248, 0)'],
-        ['rgba(168, 85, 247, 0.32)', 'rgba(168, 85, 247, 0)'],
-      ][layer];
-      ag.addColorStop(0, colors[0]);
-      ag.addColorStop(1, colors[1]);
-      ctx.fillStyle = ag;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    for (const s of this.stars) {
-      const a = 0.35 + 0.65 * Math.sin(time * 2.2 + s.phase);
-      ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = grads[layer];
       ctx.fill();
     }
+
+    this._drawTwinklingStars(ctx, time, 2.2, STAR_WHITE_STYLES, 1, false);
   }
 
   _drawStringLights(ctx, time) {
@@ -1096,58 +1371,85 @@ export class SantaRenderer {
     ctx.quadraticCurveTo(675, 86, 910, 24);
     ctx.stroke();
 
-    const bulbColors = ['#ff4d5a', '#facc15', '#34d399', '#38bdf8', '#f472b6'];
-    const count = 13;
-    for (let i = 0; i < count; i++) {
-      const t = (i + 0.5) / count;
-      const x = t * 900;
-      const seg = t < 0.5 ? t * 2 : (t - 0.5) * 2;
-      const y = (1 - seg) * (1 - seg) * (t < 0.5 ? 24 : 38)
-        + 2 * (1 - seg) * seg * 86
-        + seg * seg * (t < 0.5 ? 38 : 24);
+    // 1. All 13 bulb sockets in ONE batched fill call!
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    for (let i = 0; i < STRING_LIGHT_BULBS.length; i++) {
+      const b = STRING_LIGHT_BULBS[i];
+      ctx.rect(b.x - 4, b.y - 2, 8, 8);
+    }
+    ctx.fill();
 
-      const c = bulbColors[i % bulbColors.length];
+    // 2. Twinkling glows + colorful bulbs (bulbs batched by color into 5 fill calls!)
+    for (let i = 0; i < STRING_LIGHT_BULBS.length; i++) {
+      const b = STRING_LIGHT_BULBS[i];
       const glow = 0.55 + 0.45 * Math.sin(time * 3.5 + i * 0.9);
-
-      ctx.fillStyle = c;
+      ctx.fillStyle = b.color;
       ctx.globalAlpha = glow * 0.35;
       ctx.beginPath();
-      ctx.arc(x, y + 12, 22, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x - 4, y - 2, 8, 8);
-
-      ctx.fillStyle = c;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 13, 8, 11, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      ctx.beginPath();
-      ctx.ellipse(x - 2.5, y + 10, 2.2, 4, -0.2, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y + 12, 22, 0, PI2);
       ctx.fill();
     }
+
+    ctx.globalAlpha = 1;
+    for (let cIdx = 0; cIdx < 5; cIdx++) {
+      ctx.fillStyle = STRING_LIGHT_BULBS[cIdx].color;
+      ctx.beginPath();
+      for (let i = cIdx; i < STRING_LIGHT_BULBS.length; i += 5) {
+        const b = STRING_LIGHT_BULBS[i];
+        ctx.moveTo(b.x + 8, b.y + 13);
+        ctx.ellipse(b.x, b.y + 13, 8, 11, 0, 0, PI2);
+      }
+      ctx.fill();
+    }
+
+    // 3. Batched glossy highlights on all 13 bulbs in 1 fill call!
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.beginPath();
+    for (let i = 0; i < STRING_LIGHT_BULBS.length; i++) {
+      const b = STRING_LIGHT_BULBS[i];
+      ctx.moveTo(b.x - 0.3, b.y + 10);
+      ctx.ellipse(b.x - 2.5, b.y + 10, 2.2, 4, -0.2, 0, PI2);
+    }
+    ctx.fill();
     ctx.restore();
   }
 
+  // Batched snowflakes (3 draw calls total instead of 56, zero CSS string allocations!)
   _drawSnowflakes(ctx, alphaMul = 1) {
-    ctx.save();
-    for (const f of this.snowflakes) {
-      ctx.fillStyle = `rgba(255, 255, 255, ${(f.alpha * alphaMul).toFixed(2)})`;
+    const styles = alphaMul < 0.95 ? SNOW_STYLES_09 : SNOW_STYLES_1;
+    const flakes = this.snowflakes;
+    const len = flakes.length;
+    for (let b = 0; b < 3; b++) {
+      ctx.fillStyle = styles[b];
       ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fill();
+      let any = false;
+      for (let i = 0; i < len; i++) {
+        const f = flakes[i];
+        if (f.bucket !== b) continue;
+        ctx.moveTo(f.x + f.r, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, PI2);
+        any = true;
+      }
+      if (any) ctx.fill();
     }
+  }
+
+  // Draws Santa's shoulders, velvet suit, neck, ears, and head base (1 GPU texture blit from offscreen cache!)
+  drawBodyAndHeadBase(ctx, offsetY) {
+    if (this._bodyCache) {
+      ctx.drawImage(this._bodyCache, BODY_CACHE_X, BODY_CACHE_Y + offsetY);
+      this._cacheStats.bodyBlits++;
+      return;
+    }
+    ctx.save();
+    if (offsetY !== 0) ctx.translate(0, offsetY);
+    this._renderBodyAndHeadBaseDirect(ctx);
     ctx.restore();
   }
 
-  // Draws Santa's shoulders, velvet suit, neck, ears, and head base (behind front hair & beard)
-  drawBodyAndHeadBase(ctx, offsetY) {
+  _renderBodyAndHeadBaseDirect(ctx) {
     const { cx, headY, headRx, headRy, earLeftX, earRightX, earY } = SANTA_GEO;
-    ctx.save();
-    ctx.translate(0, offsetY);
 
     // 1. Cozy Red Velvet Coat & Shoulders
     const coatGrad = ctx.createLinearGradient(cx, 600, cx, 910);
@@ -1181,7 +1483,7 @@ export class SantaRenderer {
     for (const by of [710, 785, 858]) {
       ctx.fillStyle = '#d97706';
       ctx.beginPath();
-      ctx.arc(cx, by + 3, 13, 0, Math.PI * 2);
+      ctx.arc(cx, by + 3, 13, 0, PI2);
       ctx.fill();
       const bg = ctx.createRadialGradient(cx - 4, by - 4, 2, cx, by, 13);
       bg.addColorStop(0, '#fef08a');
@@ -1189,7 +1491,7 @@ export class SantaRenderer {
       bg.addColorStop(1, '#b45309');
       ctx.fillStyle = bg;
       ctx.beginPath();
-      ctx.arc(cx, by, 12, 0, Math.PI * 2);
+      ctx.arc(cx, by, 12, 0, PI2);
       ctx.fill();
     }
 
@@ -1203,7 +1505,7 @@ export class SantaRenderer {
     ];
     for (const [px, py, pr] of puffs) {
       ctx.beginPath();
-      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.arc(px, py, pr, 0, PI2);
       ctx.fill();
       ctx.stroke();
     }
@@ -1223,7 +1525,7 @@ export class SantaRenderer {
       ctx.strokeStyle = '#db9a7d';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(ex, earY, 26, 35, dir * 0.14, 0, Math.PI * 2);
+      ctx.ellipse(ex, earY, 26, 35, dir * 0.14, 0, PI2);
       ctx.fill();
       ctx.stroke();
 
@@ -1243,7 +1545,7 @@ export class SantaRenderer {
     headGrad.addColorStop(1, '#e8a488');
     ctx.fillStyle = headGrad;
     ctx.beginPath();
-    ctx.ellipse(cx, headY, headRx, headRy, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, headY, headRx, headRy, 0, 0, PI2);
     ctx.fill();
 
     // Cute dimpled chin highlight (visible when clean-shaven!)
@@ -1261,11 +1563,9 @@ export class SantaRenderer {
       blush.addColorStop(1, 'rgba(244, 96, 108, 0)');
       ctx.fillStyle = blush;
       ctx.beginPath();
-      ctx.arc(cheekX, 452, 38, 0, Math.PI * 2);
+      ctx.arc(cheekX, 452, 38, 0, PI2);
       ctx.fill();
     }
-
-    ctx.restore();
   }
 
   // Draws eyes, eyebrows, mouth, and cherry nose (so nose & eyes sit cleanly with beard/mustache)
@@ -1433,16 +1733,30 @@ export class SantaRenderer {
     ctx.restore();
   }
 
-  // Cherry nose rendered ABOVE the mustache so mustache tucks naturally beneath it!
+  // Cherry nose rendered ABOVE the mustache via cached offscreen sprite (0 gradients per frame!)
   drawCherryNose(ctx, offsetY) {
-    const { noseX, noseY } = SANTA_GEO;
+    if (this._noseCache) {
+      ctx.drawImage(
+        this._noseCache,
+        SANTA_GEO.noseX - NOSE_CACHE_OX,
+        SANTA_GEO.noseY - NOSE_CACHE_OY + offsetY
+      );
+      this._cacheStats.noseBlits++;
+      return;
+    }
     ctx.save();
-    ctx.translate(0, offsetY);
+    if (offsetY !== 0) ctx.translate(0, offsetY);
+    this._renderCherryNoseDirect(ctx);
+    ctx.restore();
+  }
+
+  _renderCherryNoseDirect(ctx) {
+    const { noseX, noseY } = SANTA_GEO;
 
     // Subtle nose shadow
     ctx.fillStyle = 'rgba(166, 78, 56, 0.22)';
     ctx.beginPath();
-    ctx.ellipse(noseX, noseY + 7, 26, 17, 0, 0, Math.PI * 2);
+    ctx.ellipse(noseX, noseY + 7, 26, 17, 0, 0, PI2);
     ctx.fill();
 
     // Plump rosy cherry nose
@@ -1452,16 +1766,14 @@ export class SantaRenderer {
     noseGrad.addColorStop(1, '#cf464b');
     ctx.fillStyle = noseGrad;
     ctx.beginPath();
-    ctx.ellipse(noseX, noseY, 27, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(noseX, noseY, 27, 20, 0, 0, PI2);
     ctx.fill();
 
     // Glossy nose shine
     ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
     ctx.beginPath();
-    ctx.ellipse(noseX - 9, noseY - 7, 8, 5, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(noseX - 9, noseY - 7, 8, 5, -0.35, 0, PI2);
     ctx.fill();
-
-    ctx.restore();
   }
 
   _drawMouth(ctx, mx, my, time) {

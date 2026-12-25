@@ -18,6 +18,10 @@
     overscroll-behavior: none;
   }
 
+  [hidden] {
+    display: none !important;
+  }
+
   button {
     font: inherit;
     color: inherit;
@@ -302,6 +306,11 @@
     place-items: center;
   }
 
+  .tool-emoji-badge {
+    font-size: 1.65rem;
+    line-height: 1;
+  }
+
   .tool-svg svg {
     width: 100%;
     height: 100%;
@@ -454,11 +463,11 @@
 
   .panel-tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-    padding: 8px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 7px 6px;
     background: #f5ebd8;
-    border-bottom: 2px solid #eadbc0;
+    border-bottom: 1.5px solid #eadbc0;
   }
 
   .tab-btn {
@@ -467,13 +476,131 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    padding: 7px 4px;
-    min-height: 48px;
-    border-radius: 13px;
-    font-size: 0.74rem;
+    padding: 6px 2px;
+    min-height: 46px;
+    min-width: 0;
+    border-radius: 12px;
+    font-size: 0.68rem;
     font-weight: 800;
     color: var(--ink-muted);
     transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
+  }
+
+  /* Always-Visible Contextual Active Tool Strip */
+  .context-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background: linear-gradient(180deg, #fffdf8, #faf0de);
+    border-bottom: 1.5px solid #eadbc0;
+    min-height: 42px;
+  }
+
+  .context-active-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .context-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1.5px solid #e6d7bd;
+    display: grid;
+    place-items: center;
+    font-size: 0.92rem;
+    flex-shrink: 0;
+  }
+
+  .context-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .context-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .size-pills-inline {
+    display: inline-grid;
+    grid-template-columns: repeat(3, 28px);
+    gap: 4px;
+  }
+
+  .size-pills-inline .size-pill {
+    padding: 4px 0;
+    font-size: 0.72rem;
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .context-action-btn {
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: #ffe9eb;
+    color: var(--red-dark);
+    font-size: 0.72rem;
+    font-weight: 800;
+    border: 1.5px solid #f7bcc3;
+    white-space: nowrap;
+  }
+
+  .context-action-btn:hover {
+    background: #ffd6da;
+  }
+
+  /* Active Sticker Preview Banner inside Stickers Tab */
+  .active-sticker-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #fff6db 0%, #ffe8a6 100%);
+    border: 2px solid #eab308;
+  }
+
+  .active-sticker-emoji {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #ffffff;
+    display: grid;
+    place-items: center;
+    font-size: 1.45rem;
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  .active-sticker-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .active-sticker-meta strong {
+    font-size: 0.84rem;
+    color: var(--ink);
+    line-height: 1.15;
+  }
+
+  .active-sticker-meta span {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #7c5206;
   }
 
   .tab-btn span:first-child {
@@ -975,31 +1102,53 @@
       border-radius: 16px;
     }
 
-    .custom-panel.collapsed .panel-body {
+    .custom-panel.collapsed .panel-body,
+    .custom-panel.collapsed .context-bar {
       display: none;
     }
 
     .panel-tabs {
-      grid-template-columns: repeat(4, minmax(0, 1fr)) 34px;
-      padding: 5px 6px;
-      gap: 4px;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) 32px;
+      padding: 4px 5px;
+      gap: 3px;
     }
 
     .drawer-toggle-btn {
       display: flex;
+      width: 32px;
     }
 
     .tab-btn {
-      min-height: 36px;
+      min-height: 38px;
       min-width: 0;
-      flex-direction: row;
-      gap: 3px;
-      padding: 4px 4px;
-      font-size: 0.72rem;
+      flex-direction: column;
+      gap: 1px;
+      padding: 3px 2px;
+      font-size: 0.62rem;
     }
 
     .tab-btn span:first-child {
-      font-size: 0.98rem;
+      font-size: 0.96rem;
+    }
+
+    .context-bar {
+      padding: 5px 8px;
+      min-height: 34px;
+    }
+
+    .context-bar .size-pills-inline {
+      display: none;
+    }
+
+    .active-sticker-banner {
+      padding: 6px 8px;
+      margin-bottom: 6px;
+    }
+
+    .active-sticker-emoji {
+      width: 28px;
+      height: 28px;
+      font-size: 1.15rem;
     }
 
     .panel-body {

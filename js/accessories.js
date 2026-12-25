@@ -144,9 +144,33 @@ export class AccessoryManager {
     return removedPoints;
   }
 
+  clearStickers() {
+    this.stickers = [];
+  }
+
   clearAll() {
     this.wearables = { hat: null, glasses: null, neck: null };
     this.stickers = [];
+  }
+
+  getSelectedStickerMeta() {
+    return STICKER_ITEMS.find((s) => s.id === this.selectedStickerId) || STICKER_ITEMS[0];
+  }
+
+  // Draws a soft live ghost preview of the currently selected sticker right at the cursor!
+  drawStickerPreview(ctx, x, y, time) {
+    ctx.save();
+    ctx.globalAlpha = 0.74;
+    this._drawSticker(ctx, {
+      uid: 0,
+      id: this.selectedStickerId,
+      x,
+      y,
+      scale: 1.0,
+      rot: 0,
+      popAnim: 0,
+    }, time);
+    ctx.restore();
   }
 
   createSnapshot() {
@@ -167,6 +191,20 @@ export class AccessoryManager {
       neck: snap.wearables.neck ? { ...snap.wearables.neck, popAnim: 0 } : null,
     };
     this.stickers = snap.stickers.map((s) => ({ ...s, popAnim: 0 }));
+  }
+
+  hasActivePopAnim() {
+    if (
+      (this.wearables.hat && this.wearables.hat.popAnim > 0) ||
+      (this.wearables.glasses && this.wearables.glasses.popAnim > 0) ||
+      (this.wearables.neck && this.wearables.neck.popAnim > 0)
+    ) {
+      return true;
+    }
+    for (let i = 0; i < this.stickers.length; i++) {
+      if (this.stickers[i].popAnim > 0) return true;
+    }
+    return false;
   }
 
   update(dt) {

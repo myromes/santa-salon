@@ -29,6 +29,17 @@ const COLOR_SWATCHES = [
   { name: 'Rainbow Magic', rainbow: true },
 ];
 
+const TOOL_META = {
+  scissors: { icon: '✂️', name: 'Scissors', hasSize: true },
+  trimmer: { icon: '💈', name: 'Trimmers', hasSize: true },
+  razor: { icon: '🪒', name: 'Razor', hasSize: true },
+  grow: { icon: '🧪', name: 'Magic Grow', hasSize: true },
+  color: { icon: '🎨', name: 'Color Spray', hasSize: true },
+  dryer: { icon: '💨', name: 'Blow Dryer', hasSize: true },
+  accessory: { icon: '⭐', name: 'Sticker Stamp', hasSize: false },
+  eraser: { icon: '🧽', name: 'Accessory Eraser', hasSize: true },
+};
+
 const TOOL_TIPS = {
   scissors: '✂️ Drag to snip hair & beard!',
   trimmer: '💈 Buzz for short neat stubble!',
@@ -46,10 +57,18 @@ const BRUSH_RADII = {
   large: 70,
 };
 
+// Smart frame pacing thresholds (in ms):
+// - Active (60fps): 14ms threshold locks 120Hz ProMotion screens cleanly to 60fps without dropping vblanks on 60Hz screens
+// - Calm Idle (30fps): 30ms threshold locks both 60Hz and 120Hz screens cleanly to 30fps
+const ACTIVE_FRAME_MIN_MS = 14;
+const IDLE_FRAME_MIN_MS = 30;
+const MAX_CANVAS_DPR = 1.5;
+
 class SantaSalonApp {
   constructor() {
     this.canvas = document.getElementById('santa-canvas');
-    this.ctx = this.canvas.getContext('2d');
+    // Opaque canvas skips compositor alpha blending with page background
+    this.ctx = this.canvas.getContext('2d', { alpha: false });
 
     this.sound = new SoundEngine();
     this.santa = new SantaRenderer();
@@ -84,17 +103,83 @@ class SantaSalonApp {
     this.undoStack = [];
     this.maxUndo = 25;
 
-    // Animation loop timing
+    // Animation loop timing, smart frame pacing & visibility pause
     this.lastFrame = performance.now();
+    this._lastRenderTime = 0;
     this.elapsed = 0;
+    this._activeUntil = performance.now() + 1200;
+    this._rafId = null;
+    this._paused = typeof document !== 'undefined' && document.hidden;
+    this._boundLoop = (now) => this._loop(now);
+
+    // Lightweight zero-allocation performance telemetry exposed on window.__perfStats
+    this._perfWindowStart = performance.now();
+    this._perfFrameCount = 0;
+    this._perfWorkMsAccum = 0;
+    this._perfStats = {
+      fps: 0,
+      targetFps: 60,
+      mode: this._paused ? 'paused' : 'active-60',
+      avgFrameCpuMs: 0,
+      lastFrameCpuMs: 0,
+      dpr: 1,
+      canvasWidth: 900,
+      canvasHeight: 900,
+      canvasPixels: 810000,
+      hairSettled: false,
+      strandCount: 0,
+      renderedFrames: 0,
+      skippedRafTicks: 0,
+      caches: this.santa._cacheStats,
+    };
+    if (typeof window !== 'undefined') {
+      window.__perfStats = this._perfStats;
+    }
 
     this._initUI();
     this._initCanvasResize();
     this._initPointerEvents();
+    this._initVisibilityPause();
     this._syncUIState();
 
-    // Give Santa his iconic hat optionally? Keep bare classic head on launch so hairstyle shines immediately!
-    requestAnimationFrame((now) => this._loop(now));
+    // Start loop only if tab is visible
+    if (!this._paused) {
+      this._scheduleFrame();
+    }
+  }
+
+  _markActive(durationMs = 1000) {
+    const until = performance.now() + durationMs;
+    if (until > this._activeUntil) this._activeUntil = until;
+  }
+
+  _scheduleFrame() {
+    if (this._paused || this._rafId !== null) return;
+    this._rafId = requestAnimationFrame(this._boundLoop);
+  }
+
+  _initVisibilityPause() {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this._paused = true;
+        this._perfStats.mode = 'paused';
+        this._perfStats.fps = 0;
+        if (this._rafId !== null) {
+          cancelAnimationFrame(this._rafId);
+          this._rafId = null;
+        }
+      } else {
+        this._paused = false;
+        const now = performance.now();
+        this.lastFrame = now;
+        this._lastRenderTime = 0;
+        this._perfWindowStart = now;
+        this._perfFrameCount = 0;
+        this._perfWorkMsAccum = 0;
+        this._markActive(800);
+        this._scheduleFrame();
+      }
+    });
   }
 
   // ==================== UI INITIALIZATION ====================
@@ -180,18 +265,21 @@ class SantaSalonApp {
       this.hair.dyeZone('hair', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
       this.santa.triggerReaction('color', true);
       this.sound.playFestiveChime();
+      this._markActive(1200);
     });
     document.getElementById('btn-dye-beard').addEventListener('click', () => {
       this._pushUndo();
       this.hair.dyeZone('beard', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
       this.santa.triggerReaction('color', true);
       this.sound.playFestiveChime();
+      this._markActive(1200);
     });
     document.getElementById('btn-dye-both').addEventListener('click', () => {
       this._pushUndo();
       this.hair.dyeZone('all', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
       this.santa.triggerReaction('color', true);
       this.sound.playFestiveChime();
+      this._markActive(1200);
     });
 
     // Quick Grow & Classic Reset Buttons
@@ -200,18 +288,21 @@ class SantaSalonApp {
       this.hair.growZone('hair', 54);
       this.santa.triggerReaction('grow', true);
       this.sound.playGrowSparkle();
+      this._markActive(1400);
     });
     document.getElementById('btn-grow-beard').addEventListener('click', () => {
       this._pushUndo();
       this.hair.growZone('beard', 58);
       this.santa.triggerReaction('grow', true);
       this.sound.playGrowSparkle();
+      this._markActive(1400);
     });
     document.getElementById('btn-classic-hair').addEventListener('click', () => {
       this._pushUndo();
       this.hair.resetClassic();
       this.santa.triggerReaction('reset', true);
       this.sound.playFestiveChime();
+      this._markActive(1200);
       this._syncUIState();
     });
 
@@ -257,6 +348,7 @@ class SantaSalonApp {
         this.hair.setHairStyle(st.id, true);
         this.santa.triggerReaction('snip', true);
         this.sound.playFestiveChime();
+        this._markActive(1400);
         this._syncUIState();
       });
       card.dataset.hairStyle = st.id;
@@ -270,6 +362,7 @@ class SantaSalonApp {
         this.hair.setBeardStyle(st.id, true);
         this.santa.triggerReaction(st.id === 'shaven' ? 'shave' : 'grow', true);
         this.sound.playFestiveChime();
+        this._markActive(1400);
         this._syncUIState();
       });
       card.dataset.beardStyle = st.id;
@@ -291,6 +384,7 @@ class SantaSalonApp {
         } else {
           this.sound.playErase();
         }
+        this._markActive(1000);
         this._syncUIState();
       });
       card.dataset.wearable = item.id;
@@ -311,6 +405,7 @@ class SantaSalonApp {
         } else {
           this.sound.playErase();
         }
+        this._markActive(1000);
         this._syncUIState();
       });
       card.dataset.wearable = item.id;
@@ -334,8 +429,39 @@ class SantaSalonApp {
       this._pushUndo();
       this.accessories.clearAll();
       this.sound.playErase();
+      this._markActive(800);
       this._syncUIState();
     });
+
+    const clearStickersBtn = document.getElementById('btn-clear-stickers');
+    if (clearStickersBtn) {
+      clearStickersBtn.addEventListener('click', () => {
+        this._pushUndo();
+        this.accessories.clearStickers();
+        this.sound.playErase();
+        this._markActive(800);
+        this._syncUIState();
+      });
+    }
+
+    const ctxClearBtn = document.getElementById('btn-context-clear');
+    if (ctxClearBtn) {
+      ctxClearBtn.addEventListener('click', () => {
+        this._pushUndo();
+        this.accessories.clearAll();
+        this.sound.playErase();
+        this._markActive(800);
+        this._syncUIState();
+      });
+    }
+
+    const ctxEraseBtn = document.getElementById('btn-context-erase');
+    if (ctxEraseBtn) {
+      ctxEraseBtn.addEventListener('click', () => {
+        this.selectTool('eraser');
+        this.sound.playPop(1.1);
+      });
+    }
 
     // 6. Scenes & Fun Extras
     const sceneGrid = document.getElementById('scene-grid');
@@ -343,6 +469,7 @@ class SantaSalonApp {
       const card = this._makeItemCard(sc.emoji, sc.name, () => {
         this.santa.setScene(sc.id);
         this.sound.playPop(1.1);
+        this._markActive(1400);
         this._syncUIState();
       });
       card.dataset.scene = sc.id;
@@ -368,6 +495,7 @@ class SantaSalonApp {
       snowBtn.textContent = this.santa.snowEnabled ? '❄️ Snow: ON' : '❄️ Snow: OFF';
       snowBtn.setAttribute('aria-pressed', String(this.santa.snowEnabled));
       this.sound.playPop(1.1);
+      this._markActive(600);
     });
 
     // 7. Top Bar Actions (Undo, Reset, Sound, Selfie)
@@ -379,6 +507,7 @@ class SantaSalonApp {
       this.accessories.clearAll();
       this.santa.triggerReaction('reset', true);
       this.sound.playFestiveChime();
+      this._markActive(1200);
       this._syncUIState();
     });
 
@@ -427,15 +556,79 @@ class SantaSalonApp {
       b.setAttribute('aria-checked', String(isActive));
     });
 
-    // Helpful auto-tab switching so kids immediately see relevant options!
+    // Smart auto-tab switching so the active tool's options are ALWAYS right in front of you!
     if (toolId === 'color') {
       this.selectTab('colors');
     } else if (toolId === 'accessory') {
-      this.selectTab('accessories');
+      this.selectTab('stickers');
     }
 
+    this._updateContextBar();
+  }
+
+  _updateContextBar() {
+    const meta = TOOL_META[this.activeTool] || TOOL_META.scissors;
+    const badge = document.getElementById('context-badge');
+    const title = document.getElementById('context-title');
+    const sizeGroup = document.getElementById('context-size-group');
+    const clearBtn = document.getElementById('btn-context-clear');
+    const eraseBtn = document.getElementById('btn-context-erase');
     const banner = document.getElementById('tool-tip-banner');
-    banner.textContent = TOOL_TIPS[toolId] || '';
+
+    const stMeta = this.accessories.getSelectedStickerMeta();
+
+    // Update Stickers dock button & Stickers tab banner to ALWAYS reflect the active sticker!
+    const dockIcon = document.getElementById('tool-sticker-icon');
+    const dockLabel = document.getElementById('tool-sticker-label');
+    if (dockIcon) dockIcon.textContent = stMeta.emoji;
+    if (dockLabel) dockLabel.textContent = stMeta.name.split(' ').pop();
+
+    const bannerEmoji = document.getElementById('active-sticker-emoji');
+    const bannerName = document.getElementById('active-sticker-name');
+    if (bannerEmoji) bannerEmoji.textContent = stMeta.emoji;
+    if (bannerName) bannerName.textContent = stMeta.name;
+
+    if (this.activeTool === 'accessory') {
+      if (badge) {
+        badge.textContent = stMeta.emoji;
+        badge.style.background = '#ffffff';
+      }
+      if (title) title.textContent = `Stamping: ${stMeta.name}`;
+      if (sizeGroup) sizeGroup.hidden = true;
+      if (clearBtn) clearBtn.hidden = true;
+      if (eraseBtn) eraseBtn.hidden = false;
+      if (banner) banner.textContent = `${stMeta.emoji} Tap to stick ${stMeta.name}, or drag items!`;
+    } else if (this.activeTool === 'color') {
+      if (badge) {
+        badge.textContent = this.selectedColor.rainbow ? '🌈' : '';
+        badge.style.background = this.selectedColor.rainbow ? '#ffffff' : this.selectedColor.hex;
+      }
+      if (title) title.textContent = this.selectedColor.rainbow ? 'Rainbow Spray' : 'Color Spray';
+      if (sizeGroup) sizeGroup.hidden = false;
+      if (clearBtn) clearBtn.hidden = true;
+      if (eraseBtn) eraseBtn.hidden = true;
+      if (banner) banner.textContent = TOOL_TIPS.color;
+    } else if (this.activeTool === 'eraser') {
+      if (badge) {
+        badge.textContent = meta.icon;
+        badge.style.background = '#ffffff';
+      }
+      if (title) title.textContent = meta.name;
+      if (sizeGroup) sizeGroup.hidden = false;
+      if (clearBtn) clearBtn.hidden = false;
+      if (eraseBtn) eraseBtn.hidden = true;
+      if (banner) banner.textContent = TOOL_TIPS.eraser;
+    } else {
+      if (badge) {
+        badge.textContent = meta.icon;
+        badge.style.background = '#ffffff';
+      }
+      if (title) title.textContent = meta.name;
+      if (sizeGroup) sizeGroup.hidden = !meta.hasSize;
+      if (clearBtn) clearBtn.hidden = true;
+      if (eraseBtn) eraseBtn.hidden = true;
+      if (banner) banner.textContent = TOOL_TIPS[this.activeTool] || '';
+    }
   }
 
   selectTab(tabId) {
@@ -472,6 +665,7 @@ class SantaSalonApp {
         : (!this.selectedColor.rainbow && sw.hex.toLowerCase() === this.selectedColor.hex.toLowerCase());
       btn.classList.toggle('active', match);
     });
+    this._updateContextBar();
   }
 
   _syncUIState() {
@@ -495,6 +689,7 @@ class SantaSalonApp {
     if (undoBtn) {
       undoBtn.disabled = this.undoStack.length === 0;
     }
+    this._updateContextBar();
   }
 
   // ==================== UNDO & SURPRISE ====================
@@ -520,6 +715,7 @@ class SantaSalonApp {
     this.hair.restoreSnapshot(prev.hair);
     this.accessories.restoreSnapshot(prev.accessories);
     this.sound.playPop(0.85);
+    this._markActive(1000);
     this._syncUIState();
   }
 
@@ -564,6 +760,7 @@ class SantaSalonApp {
     }
     this._pushUndo();
     this._surpriseTimers = [];
+    this._markActive(2600);
 
     // Playful 3-step rapid slot-machine makeover shuffle followed by a grand confetti reveal!
     const shuffleSteps = [0, 110, 220];
@@ -596,13 +793,16 @@ class SantaSalonApp {
     const resize = () => {
       const rect = this.canvas.parentElement.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Smart DPR cap (1.5x max) slashes GPU pixel fill-rate by ~44% on 2x/3x Retina displays while staying crisp!
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR);
       const w = Math.round(rect.width);
       const h = Math.round(rect.height);
+      const pixelW = Math.round(w * dpr);
+      const pixelH = Math.round(h * dpr);
 
-      if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
-        this.canvas.width = Math.round(w * dpr);
-        this.canvas.height = Math.round(h * dpr);
+      if (this.canvas.width !== pixelW || this.canvas.height !== pixelH) {
+        this.canvas.width = pixelW;
+        this.canvas.height = pixelH;
       }
 
       // Responsive hero framing: on portrait phone viewports, zoom closer on Santa so little fingers have a generous target!
@@ -618,6 +818,11 @@ class SantaSalonApp {
         offsetX: (w - 900 * scale) / 2,
         offsetY: (h - 900 * scale) / 2 - (isPortrait ? 24 : 14) * scale,
       };
+      this._perfStats.dpr = dpr;
+      this._perfStats.canvasWidth = pixelW;
+      this._perfStats.canvasHeight = pixelH;
+      this._perfStats.canvasPixels = pixelW * pixelH;
+      this._markActive(600);
     };
 
     const ro = new ResizeObserver(resize);
@@ -661,6 +866,7 @@ class SantaSalonApp {
       this.pointer.strokeModified = false;
       this.pointer.pendingSnapshot = this._captureState();
       this.pointer.draggingItem = null;
+      this._markActive(1400);
 
       this.santa.setLookTarget(pt.x, pt.y);
 
@@ -715,6 +921,7 @@ class SantaSalonApp {
       this.pointer.y = pt.y;
 
       this.santa.setLookTarget(pt.x, pt.y);
+      this._markActive(this.pointer.down ? 1200 : 450);
 
       if (!this.pointer.down || e.pointerId !== this.pointer.id) return;
       e.preventDefault();
@@ -1116,17 +1323,28 @@ class SantaSalonApp {
       }
 
       case 'accessory': {
-        ctx.strokeStyle = '#facc15';
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, 22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-        ctx.fill();
+        // Show a soft live ghost preview of the EXACT currently selected sticker right under the cursor!
+        const hoveringItem = this.pointer.draggingItem || this.accessories.hitTestItem(x, y, 0);
+        if (hoveringItem) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          this.accessories.drawStickerPreview(ctx, 0, 0, time);
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 28, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
         break;
       }
 
@@ -1148,7 +1366,36 @@ class SantaSalonApp {
     ctx.restore();
   }
 
+  _isHighActivity(now) {
+    if (this.pointer.down || now < this._activeUntil) return true;
+    const sc = this.santa.sceneId;
+    if (sc === 'blizzard' || sc === 'disco') return true;
+    if (this.santa.surpriseAnim > 0 || this.santa.chuckleBounce > 0 || this.santa.blinkAmount > 0) return true;
+    if (this.hair.hasActiveFX() || !this.hair.isSettled) return true;
+    if (this.accessories.hasActivePopAnim()) return true;
+    return false;
+  }
+
   _loop(now) {
+    this._rafId = null;
+    if (this._paused) return;
+
+    // Schedule next tick first so exceptions or timing never stall the loop
+    this._scheduleFrame();
+
+    // Smart adaptive frame pacing:
+    // - Caps 120Hz ProMotion displays to 60fps during active interaction / high-motion scenes
+    // - Smoothly drops to 30fps during calm idle periods to cut CPU/GPU & battery drain in half!
+    const highActivity = this._isHighActivity(now);
+    const minInterval = highActivity ? ACTIVE_FRAME_MIN_MS : IDLE_FRAME_MIN_MS;
+    if (this._lastRenderTime > 0 && now - this._lastRenderTime < minInterval) {
+      this._perfStats.skippedRafTicks++;
+      return;
+    }
+
+    const workStart = performance.now();
+    this._lastRenderTime = now;
+
     const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.elapsed += dt;
@@ -1158,14 +1405,13 @@ class SantaSalonApp {
     this.hair.update(dt, this.elapsed, this.santa.sceneId);
     this.accessories.update(dt);
 
-    // Render full stage
+    // Render full stage (opaque canvas with full-bleed cover-scaled backdrop — no clearRect needed!)
     const ctx = this.ctx;
     const { width, height, dpr, scale, offsetX, offsetY } = this.view;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
 
-    // Fill outer side margins seamlessly with matching cover-scaled backdrop
+    // Single pass cover-scaled backdrop (cached static backdrop blit + lightweight animated elements)
     ctx.save();
     const coverScale = Math.max(width / 900, height / 900);
     const covX = (width - 900 * coverScale) / 2;
@@ -1207,7 +1453,25 @@ class SantaSalonApp {
 
     ctx.restore();
 
-    requestAnimationFrame((t) => this._loop(t));
+    // Update lightweight performance telemetry (zero allocations)
+    const frameCpuMs = performance.now() - workStart;
+    this._perfFrameCount++;
+    this._perfWorkMsAccum += frameCpuMs;
+    this._perfStats.renderedFrames++;
+    this._perfStats.lastFrameCpuMs = Math.round(frameCpuMs * 100) / 100;
+    this._perfStats.targetFps = highActivity ? 60 : 30;
+    this._perfStats.mode = highActivity ? 'active-60' : 'idle-30';
+    this._perfStats.hairSettled = this.hair.isSettled;
+    this._perfStats.strandCount = this.hair.strands.length;
+
+    const windowElapsed = now - this._perfWindowStart;
+    if (windowElapsed >= 1000) {
+      this._perfStats.fps = Math.round((this._perfFrameCount * 1000) / windowElapsed);
+      this._perfStats.avgFrameCpuMs = Math.round((this._perfWorkMsAccum / this._perfFrameCount) * 100) / 100;
+      this._perfWindowStart = now;
+      this._perfFrameCount = 0;
+      this._perfWorkMsAccum = 0;
+    }
   }
 }
 
