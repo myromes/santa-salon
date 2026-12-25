@@ -108,10 +108,34 @@ class SantaSalonApp {
       });
     });
 
-    // 2. Right Panel Tabs
+    // 2. Right Panel Tabs (on mobile, tapping an active tab toggles collapsing the drawer for a huge canvas!)
+    const customPanel = document.getElementById('custom-panel');
+    const drawerToggleBtn = document.getElementById('btn-drawer-toggle');
+    const setDrawerCollapsed = (collapsed) => {
+      if (!customPanel) return;
+      customPanel.classList.toggle('collapsed', collapsed);
+      if (drawerToggleBtn) {
+        drawerToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+        drawerToggleBtn.setAttribute('aria-label', collapsed ? 'Expand panel' : 'Collapse panel');
+      }
+    };
+    if (drawerToggleBtn) {
+      drawerToggleBtn.addEventListener('click', () => {
+        setDrawerCollapsed(!customPanel.classList.contains('collapsed'));
+        this.sound.playPop(1.15);
+      });
+    }
+
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.selectTab(btn.dataset.tab);
+        const isMobile = window.matchMedia('(max-width: 780px)').matches;
+        const alreadyActive = btn.classList.contains('active');
+        if (isMobile && alreadyActive && customPanel) {
+          setDrawerCollapsed(!customPanel.classList.contains('collapsed'));
+        } else {
+          this.selectTab(btn.dataset.tab);
+          if (isMobile) setDrawerCollapsed(false);
+        }
         this.sound.playPop(1.25);
       });
     });
@@ -191,15 +215,39 @@ class SantaSalonApp {
       this._syncUIState();
     });
 
-    // Brush Size Pills
+    // Brush Size Pills & Mobile Quick Size Button
+    const sizeOrder = ['small', 'medium', 'large'];
+    const sizeNames = { small: 'Small', medium: 'Medium', large: 'Big' };
+    const sizeShort = { small: 'S', medium: 'M', large: 'L' };
+    const applyBrushSize = (sizeKey) => {
+      this.brushSizeKey = sizeKey;
+      document.querySelectorAll('.size-pill').forEach((b) => b.classList.toggle('active', b.dataset.size === sizeKey));
+      const label = document.getElementById('brush-size-label');
+      if (label) label.textContent = sizeNames[sizeKey];
+      const mobileBtn = document.getElementById('btn-mobile-size');
+      const mobileText = document.getElementById('mobile-size-text');
+      if (mobileBtn) {
+        mobileBtn.dataset.size = sizeKey;
+        mobileBtn.setAttribute('aria-label', `Tool size: ${sizeNames[sizeKey]}`);
+      }
+      if (mobileText) mobileText.textContent = sizeShort[sizeKey];
+    };
+
     document.querySelectorAll('.size-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.brushSizeKey = btn.dataset.size;
-        document.querySelectorAll('.size-pill').forEach((b) => b.classList.toggle('active', b === btn));
-        document.getElementById('brush-size-label').textContent = btn.textContent;
+        applyBrushSize(btn.dataset.size);
         this.sound.playPop(1.2);
       });
     });
+
+    const mobileSizeBtn = document.getElementById('btn-mobile-size');
+    if (mobileSizeBtn) {
+      mobileSizeBtn.addEventListener('click', () => {
+        const next = sizeOrder[(sizeOrder.indexOf(this.brushSizeKey) + 1) % sizeOrder.length];
+        applyBrushSize(next);
+        this.sound.playPop(1.2);
+      });
+    }
 
     // 4. Hairstyle & Beard Style Cards
     const hairGrid = document.getElementById('hair-style-grid');
@@ -521,15 +569,18 @@ class SantaSalonApp {
         this.canvas.height = Math.round(h * dpr);
       }
 
-      // Generous uniform framing focused on Santa (y=70..870 fits comfortably on both tall & wide screens)
-      const scale = Math.min(w / 820, h / 820);
+      // Responsive hero framing: on portrait phone viewports, zoom closer on Santa so little fingers have a generous target!
+      const isPortrait = h > w * 0.95 && w < 620;
+      const fitW = isPortrait ? 640 : 820;
+      const fitH = isPortrait ? 760 : 820;
+      const scale = Math.min(w / fitW, h / fitH);
       this.view = {
         width: w,
         height: h,
         dpr,
         scale,
         offsetX: (w - 900 * scale) / 2,
-        offsetY: (h - 900 * scale) / 2 - 14 * scale,
+        offsetY: (h - 900 * scale) / 2 - (isPortrait ? 24 : 14) * scale,
       };
     };
 

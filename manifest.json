@@ -1,0 +1,18 @@
+{
+  "name": "Santa's North Pole Salon",
+  "short_name": "Santa Salon",
+  "description": "Cut, shave, trim, grow, dye, and accessorize Santa's hair and beard!",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#102a46",
+  "theme_color": "#d92d3a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='42' fill='%23d92d3a'/><text x='96' y='132' text-anchor='middle' font-size='116'>🎅</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

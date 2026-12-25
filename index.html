@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#d92d3a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Santa Salon" />
+  <link rel="manifest" href="manifest.json" />
   <title>Santa's North Pole Salon ✨</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>" />
   <link rel="stylesheet" href="styles.css" />
@@ -145,6 +151,10 @@
       <section class="stage-wrap" aria-label="Santa Styling Canvas">
         <div class="stage-frame">
           <canvas id="santa-canvas" width="900" height="900"></canvas>
+          <button id="btn-mobile-size" class="floating-size-btn" type="button" title="Change tool size" aria-label="Tool size: Medium">
+            <span class="size-dot" aria-hidden="true"></span>
+            <span id="mobile-size-text">M</span>
+          </button>
           <div id="tool-tip-banner" class="tool-tip-banner" aria-live="polite">
             ✂️ Drag to snip hair &amp; beard!
           </div>
@@ -153,7 +163,7 @@
       </section>
 
       <!-- Right Customization Tray (Styles, Colors, Accessories, Backdrops) -->
-      <aside class="custom-panel" aria-label="Customization Panel">
+      <aside class="custom-panel" id="custom-panel" aria-label="Customization Panel">
         <nav class="panel-tabs" role="tablist" aria-label="Customization categories">
           <button class="tab-btn active" data-tab="colors" role="tab" aria-selected="true" type="button">
             <span aria-hidden="true">🎨</span><span>Colors</span>
@@ -166,6 +176,9 @@
           </button>
           <button class="tab-btn" data-tab="scenes" role="tab" aria-selected="false" type="button">
             <span aria-hidden="true">❄️</span><span>Scene</span>
+          </button>
+          <button id="btn-drawer-toggle" class="drawer-toggle-btn" type="button" aria-label="Collapse panel" aria-expanded="true" title="Hide or show tray">
+            <span aria-hidden="true">⌄</span>
           </button>
         </nav>
 
