@@ -9,8 +9,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Santa Salon" />
   <link rel="manifest" href="manifest.json" />
-  <title>Santa's North Pole Salon ✨</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>" />
+  <title>Santa's Salon ✨</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -18,9 +20,17 @@
     <!-- Top Festive Header -->
     <header class="top-bar">
       <div class="brand">
-        <span class="brand-badge" aria-hidden="true">🎅</span>
-        <div class="brand-text">
-          <h1>Santa's Salon</h1>
+        <span class="brand-badge" aria-hidden="true">
+          <img src="icons/icon-192.png" alt="" width="44" height="44" />
+        </span>
+        <div class="brand-logo" aria-label="Santa's Salon">
+          <h1 class="wordmark">
+            <span class="wordmark-santa">Santa's</span>
+            <span class="wordmark-salon">Salon</span>
+            <svg class="wordmark-sparkle" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 1L12.1 7.9L19 10L12.1 12.1L10 19L7.9 12.1L1 10L7.9 7.9L10 1Z" fill="#F5B727"/>
+            </svg>
+          </h1>
         </div>
       </div>
 

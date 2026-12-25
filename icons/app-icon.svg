@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="bg-grad" x1="60" y1="24" x2="452" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e656a"/>
+      <stop offset="52%" stop-color="#133d58"/>
+      <stop offset="100%" stop-color="#0d2340"/>
+    </linearGradient>
+    <radialGradient id="halo-glow" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#38bdf8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0d2340" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hat-red" x1="120" y1="44" x2="395" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff5a67"/>
+      <stop offset="52%" stop-color="#d92d3a"/>
+      <stop offset="100%" stop-color="#9e1924"/>
+    </linearGradient>
+    <linearGradient id="coat-red" x1="256" y1="360" x2="256" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e43342"/>
+      <stop offset="100%" stop-color="#9f1622"/>
+    </linearGradient>
+    <radialGradient id="skin-grad" cx="44%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#ffe4d4"/>
+      <stop offset="68%" stop-color="#fbc7ad"/>
+      <stop offset="100%" stop-color="#e59e80"/>
+    </radialGradient>
+    <radialGradient id="nose-grad" cx="35%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#ffa6a8"/>
+      <stop offset="55%" stop-color="#f06469"/>
+      <stop offset="100%" stop-color="#c83c43"/>
+    </radialGradient>
+    <linearGradient id="beard-grad" x1="256" y1="295" x2="256" y2="478" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="72%" stop-color="#f3f7ff"/>
+      <stop offset="100%" stop-color="#dce7f7"/>
+    </linearGradient>
+    <linearGradient id="gold-trim" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#f5b727"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <clipPath id="icon-clip">
+      <rect x="0" y="0" width="512" height="512" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#icon-clip)">
+    <!-- North Pole Salon Backdrop -->
+    <rect width="512" height="512" fill="url(#bg-grad)"/>
+    <rect width="512" height="512" fill="url(#halo-glow)"/>
+
+    <!-- Subtle Festive Wallpaper Stripes -->
+    <g fill="#ffffff" opacity="0.045">
+      <rect x="32" y="0" width="32" height="512"/>
+      <rect x="128" y="0" width="32" height="512"/>
+      <rect x="224" y="0" width="32" height="512"/>
+      <rect x="320" y="0" width="32" height="512"/>
+      <rect x="416" y="0" width="32" height="512"/>
+    </g>
+
+    <!-- Twinkling Stars & Snowflakes -->
+    <g fill="#fef9c3">
+      <path d="M84 82L89 96L103 101L89 106L84 120L79 106L65 101L79 96Z" opacity="0.95"/>
+      <path d="M430 74L434 84L444 88L434 92L430 102L426 92L416 88L426 84Z" opacity="0.9"/>
+      <path d="M72 346L75 354L83 357L75 360L72 368L69 360L61 357L69 354Z" opacity="0.75"/>
+    </g>
+    <g fill="#ffffff" opacity="0.72">
+      <circle cx="116" cy="148" r="5"/>
+      <circle cx="446" cy="158" r="6"/>
+      <circle cx="64" cy="212" r="4.5"/>
+      <circle cx="458" cy="276" r="5"/>
+      <circle cx="96" cy="286" r="3.8"/>
+    </g>
+
+    <!-- Santa's Red Velvet Shoulders & Gold Button -->
+    <path d="M74 522C86 410 156 368 256 368C356 368 426 410 438 522Z" fill="url(#coat-red)"/>
+    <rect x="234" y="395" width="44" height="122" fill="#fffaf2"/>
+    <circle cx="256" cy="466" r="11" fill="#f5b727" stroke="#b45309" stroke-width="3"/>
+
+    <!-- Ears -->
+    <ellipse cx="144" cy="252" rx="24" ry="30" fill="#f7bda0" stroke="#da9678" stroke-width="4"/>
+    <ellipse cx="368" cy="252" rx="24" ry="30" fill="#f7bda0" stroke="#da9678" stroke-width="4"/>
+
+    <!-- Back Fluffy Side Hair -->
+    <g fill="#eef4fc">
+      <circle cx="152" cy="218" r="34"/>
+      <circle cx="360" cy="218" r="34"/>
+      <circle cx="156" cy="272" r="28"/>
+      <circle cx="356" cy="272" r="28"/>
+    </g>
+
+    <!-- Santa Face Base -->
+    <ellipse cx="256" cy="246" rx="112" ry="120" fill="url(#skin-grad)"/>
+
+    <!-- Rosy Cheeks -->
+    <ellipse cx="188" cy="268" rx="28" ry="19" fill="#f4606c" opacity="0.34"/>
+    <ellipse cx="324" cy="268" rx="28" ry="19" fill="#f4606c" opacity="0.34"/>
+
+    <!-- Twinkling Blue Eyes -->
+    <g>
+      <ellipse cx="212" cy="232" rx="16" ry="18" fill="#ffffff"/>
+      <circle cx="214" cy="233" r="10" fill="#2563eb"/>
+      <circle cx="214" cy="233" r="5.5" fill="#0f172a"/>
+      <circle cx="209.5" cy="228.5" r="3.8" fill="#ffffff"/>
+      <path d="M196 226C202 214 222 214 228 226" stroke="#8b4f3a" stroke-width="3.8" stroke-linecap="round"/>
+
+      <ellipse cx="300" cy="232" rx="16" ry="18" fill="#ffffff"/>
+      <circle cx="298" cy="233" r="10" fill="#2563eb"/>
+      <circle cx="298" cy="233" r="5.5" fill="#0f172a"/>
+      <circle cx="293.5" cy="228.5" r="3.8" fill="#ffffff"/>
+      <path d="M284 226C290 214 310 214 316 226" stroke="#8b4f3a" stroke-width="3.8" stroke-linecap="round"/>
+    </g>
+
+    <!-- Expressive Fluffy Eyebrows -->
+    <path d="M188 205Q212 192 234 204Q212 211 188 205Z" fill="#ffffff" stroke="#d5e0ef" stroke-width="2.5"/>
+    <path d="M278 204Q300 192 324 205Q300 211 278 204Z" fill="#ffffff" stroke="#d5e0ef" stroke-width="2.5"/>
+
+    <!-- Plush Fluffy Snowy Beard -->
+    <path d="M148 264C144 338 170 404 218 432C236 444 250 456 256 468C262 456 276 444 294 432C342 404 368 338 364 264C350 286 326 298 302 300C284 302 272 292 256 292C240 292 228 302 210 300C186 298 162 286 148 264Z" fill="url(#beard-grad)" stroke="#d7e3f4" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Silky beard wave sheen accents -->
+    <path d="M194 344C198 378 214 406 234 422" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+    <path d="M318 344C314 378 298 406 278 422" stroke="#dce7f7" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+    <path d="M256 350V438" stroke="#e4edf9" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+
+    <!-- Cheerful Laughing Mouth -->
+    <path d="M234 308Q256 312 278 308Q274 332 256 332Q238 332 234 308Z" fill="#991b2b"/>
+    <ellipse cx="256" cy="326" rx="10" ry="5" fill="#f47280"/>
+
+    <!-- Fluffy Cloud-Plush Mustache -->
+    <path d="M256 286C236 272 204 274 184 294C174 304 178 320 194 322C212 324 234 316 256 302C278 316 300 324 318 322C334 320 338 304 328 294C308 274 276 272 256 286Z" fill="#ffffff" stroke="#dbe6f5" stroke-width="3.5" stroke-linejoin="round"/>
+
+    <!-- Plump Glossy Cherry Nose -->
+    <ellipse cx="256" cy="272" rx="25" ry="19" fill="url(#nose-grad)"/>
+    <ellipse cx="247" cy="265" rx="7.5" ry="4.5" transform="rotate(-22 247 265)" fill="#ffffff" opacity="0.62"/>
+
+    <!-- Classic Santa Velvet Hat -->
+    <path d="M142 184C158 76 244 40 328 54C392 64 426 118 422 174C398 144 372 134 344 142C362 158 370 170 374 184Z" fill="url(#hat-red)"/>
+    <!-- Hat highlight -->
+    <path d="M174 150C194 94 246 68 302 68" stroke="#ff9aa2" stroke-width="8" stroke-linecap="round" opacity="0.45"/>
+    <!-- Fluffy Pom-Pom -->
+    <circle cx="422" cy="180" r="28" fill="#fffdf9" stroke="#e4dccf" stroke-width="4"/>
+    <!-- Scalloped Plush Hat Brim -->
+    <g fill="#fffdf9" stroke="#e4dccf" stroke-width="3.5">
+      <circle cx="152" cy="186" r="26"/>
+      <circle cx="192" cy="178" r="28"/>
+      <circle cx="235" cy="174" r="30"/>
+      <circle cx="279" cy="174" r="30"/>
+      <circle cx="322" cy="178" r="28"/>
+      <circle cx="362" cy="186" r="26"/>
+    </g>
+
+    <!-- Signature Salon Scissors Emblem Badge (Lower Right) -->
+    <g transform="translate(396, 404)">
+      <circle cx="0" cy="0" r="64" fill="#fffaf2" stroke="url(#gold-trim)" stroke-width="8"/>
+      <!-- Crisp Salon Scissors inside badge -->
+      <g transform="rotate(-12)">
+        <path d="M-16 20L24 -28" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
+        <path d="M16 20L-24 -28" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="-21" cy="24" r="12" fill="#ffffff" stroke="#d92d3a" stroke-width="7"/>
+        <circle cx="21" cy="24" r="12" fill="#ffffff" stroke="#d92d3a" stroke-width="7"/>
+        <circle cx="0" cy="0" r="5" fill="#f5b727"/>
+      </g>
+    </g>
+
+    <!-- Subtle Warm Gold Inner App-Icon Frame -->
+    <rect x="7" y="7" width="498" height="498" rx="105" stroke="url(#gold-trim)" stroke-width="12" opacity="0.88"/>
+  </g>
+</svg>
