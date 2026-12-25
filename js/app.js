@@ -2,8 +2,8 @@
 
 import { SoundEngine } from './sound.js';
 import { SantaRenderer, SANTA_GEO, SCENES } from './santa.js';
-import { HAIR_STYLES, BEARD_STYLES, DEFAULT_WHITE } from './presets.js';
-import { HairEngine, hexToRgb, hslToRgb } from './hairEngine.js';
+import { HAIR_STYLES, BEARD_STYLES } from './presets.js';
+import { HairEngine, hexToRgb } from './hairEngine.js';
 import {
   AccessoryManager,
   WEARABLE_HATS,
@@ -30,14 +30,21 @@ const COLOR_SWATCHES = [
 ];
 
 const TOOL_META = {
-  scissors: { icon: '✂️', name: 'Scissors', hasSize: true },
-  trimmer: { icon: '💈', name: 'Trimmers', hasSize: true },
-  razor: { icon: '🪒', name: 'Razor', hasSize: true },
-  grow: { icon: '🧪', name: 'Magic Grow', hasSize: true },
-  color: { icon: '🎨', name: 'Color Spray', hasSize: true },
-  dryer: { icon: '💨', name: 'Blow Dryer', hasSize: true },
-  accessory: { icon: '⭐', name: 'Sticker Stamp', hasSize: false },
-  eraser: { icon: '🧽', name: 'Accessory Eraser', hasSize: true },
+  scissors: { icon: '✂️', name: 'Scissors', hasSize: true, isGrooming: true },
+  trimmer: { icon: '💈', name: 'Trimmers', hasSize: true, isGrooming: true },
+  razor: { icon: '🪒', name: 'Razor', hasSize: true, isGrooming: true },
+  grow: { icon: '🧪', name: 'Magic Grow', hasSize: true, isGrooming: true },
+  color: { icon: '🎨', name: 'Color Spray', hasSize: true, isGrooming: true },
+  dryer: { icon: '💨', name: 'Blow Dryer', hasSize: true, isGrooming: true },
+  accessory: { icon: '🔴', name: 'Decor Stamp', hasSize: false, isGrooming: false },
+  wear: { icon: '🎩', name: 'Adjust Wear', hasSize: false, isGrooming: false },
+  eraser: { icon: '🧽', name: 'Eraser', hasSize: true, isGrooming: false },
+};
+
+const DRYER_META = {
+  low: { icon: '🌬️', name: 'Gentle' },
+  medium: { icon: '💨', name: 'Breezy' },
+  high: { icon: '🌪️', name: 'Turbo' },
 };
 
 const TOOL_TIPS = {
@@ -47,8 +54,9 @@ const TOOL_TIPS = {
   grow: '🧪 Spray to sprout magic hair!',
   color: '🎨 Spray stripes or pick Any Color!',
   dryer: '💨 Blow & swish hair any way!',
-  accessory: '⭐ Tap to stick, or drag to move!',
-  eraser: '🧽 Rub over accessories to erase!',
+  accessory: '✨ Tap Santa to place, or drag to move!',
+  wear: '🎩 Tap hats & glasses, or drag items on Santa!',
+  eraser: '🧽 Rub over decor or wearables to erase!',
 };
 
 const BRUSH_RADII = {
@@ -56,6 +64,10 @@ const BRUSH_RADII = {
   medium: 46,
   large: 70,
 };
+
+const SIZE_ORDER = ['small', 'medium', 'large'];
+const SIZE_NAMES = { small: 'Small', medium: 'Medium', large: 'Big' };
+const SIZE_SHORT = { small: 'S', medium: 'M', large: 'L' };
 
 // Smart frame pacing thresholds (in ms):
 // - Active (60fps): 14ms threshold locks 120Hz ProMotion screens cleanly to 60fps without dropping vblanks on 60Hz screens
@@ -75,10 +87,16 @@ class SantaSalonApp {
     this.hair = new HairEngine();
     this.accessories = new AccessoryManager();
 
-    // Active tool & color state
+    // Unified Primary Action -> Contextual Submenu state
+    this.activePrimary = 'trim';
+    this.activeTrimTool = 'scissors';
+    this.lastGroomingTool = 'scissors';
+    this.decorMode = 'stamp'; // 'stamp' | 'eraser'
+    this.wearMode = 'adjust'; // 'adjust' | 'eraser'
     this.activeTool = 'scissors';
+    this.dryerStrength = 'medium'; // 'low' | 'medium' | 'high'
     this.brushSizeKey = 'medium';
-    this.selectedColor = { hex: '#e63946', rgb: hexToRgb('#e63946'), rainbow: false };
+    this.selectedColor = { name: 'Candy Red', hex: '#e63946', rgb: hexToRgb('#e63946'), rainbow: false };
 
     // Viewport transform (maps virtual 900x900 stage cleanly into canvas)
     this.view = { width: 900, height: 900, dpr: 1, scale: 1, offsetX: 0, offsetY: 0 };
@@ -185,104 +203,60 @@ class SantaSalonApp {
   // ==================== UI INITIALIZATION ====================
 
   _initUI() {
-    // 1. Tool Dock buttons
-    document.querySelectorAll('.tool-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.selectTool(btn.dataset.tool);
-        this.sound.playPop(1.1);
-      });
-    });
-
-    // 2. Right Panel Tabs (on mobile, tapping an active tab toggles collapsing the drawer for a huge canvas!)
-    const customPanel = document.getElementById('custom-panel');
+    const studioMain = document.getElementById('studio-main');
     const drawerToggleBtn = document.getElementById('btn-drawer-toggle');
-    const setDrawerCollapsed = (collapsed) => {
-      if (!customPanel) return;
-      customPanel.classList.toggle('collapsed', collapsed);
+
+    this._setDrawerCollapsed = (collapsed) => {
+      if (!studioMain) return;
+      studioMain.classList.toggle('drawer-collapsed', collapsed);
       if (drawerToggleBtn) {
         drawerToggleBtn.setAttribute('aria-expanded', String(!collapsed));
-        drawerToggleBtn.setAttribute('aria-label', collapsed ? 'Expand panel' : 'Collapse panel');
+        drawerToggleBtn.setAttribute('aria-label', collapsed ? 'Expand submenu' : 'Collapse submenu');
       }
     };
+
     if (drawerToggleBtn) {
       drawerToggleBtn.addEventListener('click', () => {
-        setDrawerCollapsed(!customPanel.classList.contains('collapsed'));
+        const isCollapsed = studioMain.classList.contains('drawer-collapsed');
+        this._setDrawerCollapsed(!isCollapsed);
         this.sound.playPop(1.15);
       });
     }
 
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
+    // 1. Unified Primary Action Buttons (Trim, Grow, Color, Dryer, Decor, Wear, Styles, Scenes)
+    document.querySelectorAll('.primary-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const primaryId = btn.dataset.primary;
         const isMobile = window.matchMedia('(max-width: 780px)').matches;
-        const alreadyActive = btn.classList.contains('active');
-        if (isMobile && alreadyActive && customPanel) {
-          setDrawerCollapsed(!customPanel.classList.contains('collapsed'));
-        } else {
-          this.selectTab(btn.dataset.tab);
-          if (isMobile) setDrawerCollapsed(false);
-        }
-        this.sound.playPop(1.25);
-      });
-    });
+        const alreadyActive = this.activePrimary === primaryId;
 
-    // 3. Color Swatches
-    const swatchGrid = document.getElementById('color-swatches');
-    COLOR_SWATCHES.forEach((sw) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'swatch-btn' + (sw.rainbow ? ' rainbow-swatch' : '');
-      btn.title = sw.name;
-      btn.setAttribute('aria-label', sw.name);
-      if (!sw.rainbow) {
-        btn.style.background = sw.hex;
-      }
-      if (!sw.rainbow && sw.hex === this.selectedColor.hex) {
-        btn.classList.add('active');
-      }
-      btn.addEventListener('click', () => {
-        this._setColor(sw.rainbow ? { rainbow: true } : { hex: sw.hex, rainbow: false });
-        // Automatically switch to Color Spray tool when kid taps a color!
-        if (this.activeTool !== 'color') {
-          this.selectTool('color');
+        if (isMobile && alreadyActive) {
+          // Tapping the already-active primary action toggles collapsing the mobile drawer for a huge canvas!
+          const isCollapsed = studioMain.classList.contains('drawer-collapsed');
+          this._setDrawerCollapsed(!isCollapsed);
+        } else {
+          this.selectPrimary(primaryId);
+          if (isMobile) {
+            this._setDrawerCollapsed(false);
+            btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+          }
         }
         this.sound.playPop(1.15);
       });
-      swatchGrid.appendChild(btn);
     });
 
-    // Custom Any-Color Picker
-    const customInput = document.getElementById('custom-color-input');
-    customInput.addEventListener('input', (e) => {
-      this._setColor({ hex: e.target.value, rainbow: false });
-      if (this.activeTool !== 'color') {
-        this.selectTool('color');
-      }
+    // 2. Trim Submenu Tool Cards (Scissors, Trimmers, Razor)
+    document.querySelectorAll('.trim-tool-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const toolId = btn.dataset.trimTool;
+        this.activeTrimTool = toolId;
+        this._setActiveTool(toolId);
+        this.sound.playPop(1.15);
+        this._syncUIState();
+      });
     });
 
-    // Quick Dye Buttons
-    document.getElementById('btn-dye-hair').addEventListener('click', () => {
-      this._pushUndo();
-      this.hair.dyeZone('hair', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
-      this.santa.triggerReaction('color', true);
-      this.sound.playFestiveChime();
-      this._markActive(1200);
-    });
-    document.getElementById('btn-dye-beard').addEventListener('click', () => {
-      this._pushUndo();
-      this.hair.dyeZone('beard', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
-      this.santa.triggerReaction('color', true);
-      this.sound.playFestiveChime();
-      this._markActive(1200);
-    });
-    document.getElementById('btn-dye-both').addEventListener('click', () => {
-      this._pushUndo();
-      this.hair.dyeZone('all', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
-      this.santa.triggerReaction('color', true);
-      this.sound.playFestiveChime();
-      this._markActive(1200);
-    });
-
-    // Quick Grow & Classic Reset Buttons
+    // 3. Grow Submenu Boost Buttons
     document.getElementById('btn-grow-hair').addEventListener('click', () => {
       this._pushUndo();
       this.hair.growZone('hair', 54);
@@ -306,22 +280,86 @@ class SantaSalonApp {
       this._syncUIState();
     });
 
-    // Brush Size Pills & Mobile Quick Size Button
-    const sizeOrder = ['small', 'medium', 'large'];
-    const sizeNames = { small: 'Small', medium: 'Medium', large: 'Big' };
-    const sizeShort = { small: 'S', medium: 'M', large: 'L' };
+    // 4. Color Submenu Swatches, Native Picker & Quick Dye
+    const swatchGrid = document.getElementById('color-swatches');
+    COLOR_SWATCHES.forEach((sw) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch-btn' + (sw.rainbow ? ' rainbow-swatch' : '');
+      btn.title = sw.name;
+      btn.setAttribute('aria-label', sw.name);
+      if (!sw.rainbow) {
+        btn.style.background = sw.hex;
+      }
+      if (!sw.rainbow && sw.hex === this.selectedColor.hex) {
+        btn.classList.add('active');
+      }
+      btn.addEventListener('click', () => {
+        this._setColor(sw.rainbow ? { name: sw.name, rainbow: true } : { name: sw.name, hex: sw.hex, rainbow: false });
+        if (this.activeTool !== 'color') {
+          this._setActiveTool('color');
+        }
+        this.sound.playPop(1.15);
+      });
+      swatchGrid.appendChild(btn);
+    });
+
+    const customInput = document.getElementById('custom-color-input');
+    customInput.addEventListener('input', (e) => {
+      this._setColor({ name: 'Custom Color', hex: e.target.value, rainbow: false });
+      if (this.activeTool !== 'color') {
+        this._setActiveTool('color');
+      }
+    });
+
+    document.getElementById('btn-dye-hair').addEventListener('click', () => {
+      this._pushUndo();
+      this.hair.dyeZone('hair', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
+      this.santa.triggerReaction('color', true);
+      this.sound.playFestiveChime();
+      this._markActive(1200);
+    });
+    document.getElementById('btn-dye-beard').addEventListener('click', () => {
+      this._pushUndo();
+      this.hair.dyeZone('beard', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
+      this.santa.triggerReaction('color', true);
+      this.sound.playFestiveChime();
+      this._markActive(1200);
+    });
+    document.getElementById('btn-dye-both').addEventListener('click', () => {
+      this._pushUndo();
+      this.hair.dyeZone('all', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
+      this.santa.triggerReaction('color', true);
+      this.sound.playFestiveChime();
+      this._markActive(1200);
+    });
+
+    // 5. Dryer Submenu Strength Selection (Gentle / Breezy / Turbo)
+    document.querySelectorAll('.strength-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.dryerStrength = btn.dataset.dryerStrength;
+        this._setActiveTool('dryer');
+        this.sound.playPop(this.dryerStrength === 'high' ? 1.35 : this.dryerStrength === 'low' ? 0.95 : 1.15);
+        this._syncUIState();
+      });
+    });
+
+    // 6. Brush Size Pills (all submenus) & Floating Mobile S/M/L Pill
     const applyBrushSize = (sizeKey) => {
       this.brushSizeKey = sizeKey;
-      document.querySelectorAll('.size-pill').forEach((b) => b.classList.toggle('active', b.dataset.size === sizeKey));
-      const label = document.getElementById('brush-size-label');
-      if (label) label.textContent = sizeNames[sizeKey];
+      document.querySelectorAll('.size-pill').forEach((b) => {
+        b.classList.toggle('active', b.dataset.size === sizeKey);
+      });
+      document.querySelectorAll('[data-size-label]').forEach((el) => {
+        el.textContent = SIZE_NAMES[sizeKey];
+      });
       const mobileBtn = document.getElementById('btn-mobile-size');
       const mobileText = document.getElementById('mobile-size-text');
       if (mobileBtn) {
         mobileBtn.dataset.size = sizeKey;
-        mobileBtn.setAttribute('aria-label', `Tool size: ${sizeNames[sizeKey]}`);
+        mobileBtn.setAttribute('aria-label', `Tool size: ${SIZE_NAMES[sizeKey]}`);
       }
-      if (mobileText) mobileText.textContent = sizeShort[sizeKey];
+      if (mobileText) mobileText.textContent = SIZE_SHORT[sizeKey];
     };
 
     document.querySelectorAll('.size-pill').forEach((btn) => {
@@ -334,13 +372,111 @@ class SantaSalonApp {
     const mobileSizeBtn = document.getElementById('btn-mobile-size');
     if (mobileSizeBtn) {
       mobileSizeBtn.addEventListener('click', () => {
-        const next = sizeOrder[(sizeOrder.indexOf(this.brushSizeKey) + 1) % sizeOrder.length];
+        const next = SIZE_ORDER[(SIZE_ORDER.indexOf(this.brushSizeKey) + 1) % SIZE_ORDER.length];
         applyBrushSize(next);
         this.sound.playPop(1.2);
       });
     }
 
-    // 4. Hairstyle & Beard Style Cards
+    // 7. Decor Submenu (Eraser, Clear Decor & 12 Decorations)
+    const decorEraserBtn = document.getElementById('btn-decor-eraser');
+    if (decorEraserBtn) {
+      decorEraserBtn.addEventListener('click', () => {
+        if (this.activeTool === 'eraser' && this.activePrimary === 'decor') {
+          this.decorMode = 'stamp';
+          this._setActiveTool('accessory');
+        } else {
+          this.decorMode = 'eraser';
+          this._setActiveTool('eraser');
+        }
+        this.sound.playPop(1.1);
+        this._syncUIState();
+      });
+    }
+
+    const clearStickersBtn = document.getElementById('btn-clear-stickers');
+    if (clearStickersBtn) {
+      clearStickersBtn.addEventListener('click', () => {
+        this._pushUndo();
+        this.accessories.clearStickers();
+        this.sound.playErase();
+        this._markActive(800);
+        this._syncUIState();
+      });
+    }
+
+    const stickerGrid = document.getElementById('sticker-grid');
+    STICKER_ITEMS.forEach((item) => {
+      const card = this._makeItemCard(item.emoji, item.name, () => {
+        this.accessories.selectedStickerId = item.id;
+        this.decorMode = 'stamp';
+        this._setActiveTool('accessory');
+        this.sound.playPop(1.3);
+        this._syncUIState();
+      });
+      card.dataset.sticker = item.id;
+      stickerGrid.appendChild(card);
+    });
+
+    // 8. Wear Submenu (Eraser, Clear Wear, Hats, Glasses & Neckwear)
+    const wearEraserBtn = document.getElementById('btn-wear-eraser');
+    if (wearEraserBtn) {
+      wearEraserBtn.addEventListener('click', () => {
+        if (this.activeTool === 'eraser' && this.activePrimary === 'wear') {
+          this.wearMode = 'adjust';
+          this._setActiveTool('wear');
+        } else {
+          this.wearMode = 'eraser';
+          this._setActiveTool('eraser');
+        }
+        this.sound.playPop(1.1);
+        this._syncUIState();
+      });
+    }
+
+    const clearWearBtn = document.getElementById('btn-clear-wear');
+    if (clearWearBtn) {
+      clearWearBtn.addEventListener('click', () => {
+        this._pushUndo();
+        this.accessories.clearWearables();
+        this.sound.playErase();
+        this._markActive(800);
+        this._syncUIState();
+      });
+    }
+
+    const attachWearableCard = (container, item) => {
+      const card = this._makeItemCard(item.emoji, item.name, () => {
+        this._pushUndo();
+        this.wearMode = 'adjust';
+        this._setActiveTool('wear');
+        const res = this.accessories.toggleWearable(item.id);
+        if (res.added) {
+          this.santa.triggerReaction('accessory', true);
+          this.sound.playPop(1.02);
+          for (let i = 0; i < 9; i++) {
+            this.hair.spawnSparkle(res.x + (Math.random() - 0.5) * 130, res.y + (Math.random() - 0.5) * 55);
+          }
+        } else {
+          this.sound.playErase();
+        }
+        this._markActive(1000);
+        this._syncUIState();
+      });
+      card.dataset.wearable = item.id;
+      container.appendChild(card);
+    };
+
+    const hatGrid = document.getElementById('wearable-hats');
+    WEARABLE_HATS.forEach((item) => attachWearableCard(hatGrid, item));
+
+    const glassesGrid = document.getElementById('wearable-glasses');
+    WEARABLE_FACE.filter((item) => item.slot === 'glasses').forEach((item) => attachWearableCard(glassesGrid, item));
+
+    const neckGrid = document.getElementById('wearable-neck');
+    WEARABLE_FACE.filter((item) => item.slot === 'neck').forEach((item) => attachWearableCard(neckGrid, item));
+
+    // 9. Styles Submenu (Hairstyles & Beard Styles)
     const hairGrid = document.getElementById('hair-style-grid');
     HAIR_STYLES.forEach((st) => {
       const card = this._makeItemCard(st.emoji, st.name, () => {
@@ -369,101 +505,7 @@ class SantaSalonApp {
       beardGrid.appendChild(card);
     });
 
-    // 5. Wearable Hats, Glasses & Neckwear
-    const hatGrid = document.getElementById('wearable-hats');
-    WEARABLE_HATS.forEach((item) => {
-      const card = this._makeItemCard(item.emoji, item.name, () => {
-        this._pushUndo();
-        const res = this.accessories.toggleWearable(item.id);
-        if (res.added) {
-          this.santa.triggerReaction('accessory', true);
-          this.sound.playPop(1.0);
-          for (let i = 0; i < 10; i++) {
-            this.hair.spawnSparkle(res.x + (Math.random() - 0.5) * 140, res.y + (Math.random() - 0.5) * 60);
-          }
-        } else {
-          this.sound.playErase();
-        }
-        this._markActive(1000);
-        this._syncUIState();
-      });
-      card.dataset.wearable = item.id;
-      hatGrid.appendChild(card);
-    });
-
-    const faceGrid = document.getElementById('wearable-face');
-    WEARABLE_FACE.forEach((item) => {
-      const card = this._makeItemCard(item.emoji, item.name, () => {
-        this._pushUndo();
-        const res = this.accessories.toggleWearable(item.id);
-        if (res.added) {
-          this.santa.triggerReaction('accessory', true);
-          this.sound.playPop(1.05);
-          for (let i = 0; i < 8; i++) {
-            this.hair.spawnSparkle(res.x + (Math.random() - 0.5) * 120, res.y + (Math.random() - 0.5) * 50);
-          }
-        } else {
-          this.sound.playErase();
-        }
-        this._markActive(1000);
-        this._syncUIState();
-      });
-      card.dataset.wearable = item.id;
-      faceGrid.appendChild(card);
-    });
-
-    // Placeable Stickers Grid
-    const stickerGrid = document.getElementById('sticker-grid');
-    STICKER_ITEMS.forEach((item) => {
-      const card = this._makeItemCard(item.emoji, item.name, () => {
-        this.accessories.selectedStickerId = item.id;
-        this.selectTool('accessory');
-        this.sound.playPop(1.3);
-        this._syncUIState();
-      });
-      card.dataset.sticker = item.id;
-      stickerGrid.appendChild(card);
-    });
-
-    document.getElementById('btn-clear-acc').addEventListener('click', () => {
-      this._pushUndo();
-      this.accessories.clearAll();
-      this.sound.playErase();
-      this._markActive(800);
-      this._syncUIState();
-    });
-
-    const clearStickersBtn = document.getElementById('btn-clear-stickers');
-    if (clearStickersBtn) {
-      clearStickersBtn.addEventListener('click', () => {
-        this._pushUndo();
-        this.accessories.clearStickers();
-        this.sound.playErase();
-        this._markActive(800);
-        this._syncUIState();
-      });
-    }
-
-    const ctxClearBtn = document.getElementById('btn-context-clear');
-    if (ctxClearBtn) {
-      ctxClearBtn.addEventListener('click', () => {
-        this._pushUndo();
-        this.accessories.clearAll();
-        this.sound.playErase();
-        this._markActive(800);
-        this._syncUIState();
-      });
-    }
-
-    const ctxEraseBtn = document.getElementById('btn-context-erase');
-    if (ctxEraseBtn) {
-      ctxEraseBtn.addEventListener('click', () => {
-        this.selectTool('eraser');
-        this.sound.playPop(1.1);
-      });
-    }
-
-    // 6. Scenes & Fun Extras
+    // 10. Scenes Submenu (Snow toggle & 9 Backdrops)
     const sceneGrid = document.getElementById('scene-grid');
     SCENES.forEach((sc) => {
       const card = this._makeItemCard(sc.emoji, sc.name, () => {
@@ -476,29 +518,19 @@ class SantaSalonApp {
       sceneGrid.appendChild(card);
     });
 
-    document.getElementById('btn-surprise').addEventListener('click', () => {
-      this._surpriseSanta();
-    });
-    const topSurpriseBtn = document.getElementById('btn-surprise-top');
-    if (topSurpriseBtn) {
-      topSurpriseBtn.addEventListener('click', () => {
-        topSurpriseBtn.classList.remove('spinning');
-        void topSurpriseBtn.offsetWidth;
-        topSurpriseBtn.classList.add('spinning');
-        this._surpriseSanta();
+    const snowBtn = document.getElementById('btn-snow-toggle');
+    if (snowBtn) {
+      snowBtn.addEventListener('click', () => {
+        this.santa.snowEnabled = !this.santa.snowEnabled;
+        snowBtn.textContent = this.santa.snowEnabled ? '❄️ Snow' : '❄️ Snow Off';
+        snowBtn.classList.toggle('active', this.santa.snowEnabled);
+        snowBtn.setAttribute('aria-pressed', String(this.santa.snowEnabled));
+        this.sound.playPop(1.1);
+        this._markActive(600);
       });
     }
 
-    const snowBtn = document.getElementById('btn-snow-toggle');
-    snowBtn.addEventListener('click', () => {
-      this.santa.snowEnabled = !this.santa.snowEnabled;
-      snowBtn.textContent = this.santa.snowEnabled ? '❄️ Snow: ON' : '❄️ Snow: OFF';
-      snowBtn.setAttribute('aria-pressed', String(this.santa.snowEnabled));
-      this.sound.playPop(1.1);
-      this._markActive(600);
-    });
-
-    // 7. Top Bar Actions (Undo, Reset, Sound, Selfie)
+    // 11. Top Bar Actions (Undo, Reset, Surprise, Sound, Selfie)
     document.getElementById('btn-undo').addEventListener('click', () => this._undo());
 
     document.getElementById('btn-reset').addEventListener('click', () => {
@@ -510,6 +542,16 @@ class SantaSalonApp {
       this._markActive(1200);
       this._syncUIState();
     });
+
+    const topSurpriseBtn = document.getElementById('btn-surprise-top');
+    if (topSurpriseBtn) {
+      topSurpriseBtn.addEventListener('click', () => {
+        topSurpriseBtn.classList.remove('spinning');
+        void topSurpriseBtn.offsetWidth;
+        topSurpriseBtn.classList.add('spinning');
+        this._surpriseSanta();
+      });
+    }
 
     const soundBtn = document.getElementById('btn-sound');
     soundBtn.addEventListener('click', () => {
@@ -548,112 +590,77 @@ class SantaSalonApp {
     return btn;
   }
 
-  selectTool(toolId) {
+  _setActiveTool(toolId) {
     this.activeTool = toolId;
-    document.querySelectorAll('.tool-btn').forEach((b) => {
-      const isActive = b.dataset.tool === toolId;
-      b.classList.toggle('active', isActive);
-      b.setAttribute('aria-checked', String(isActive));
-    });
-
-    // Smart auto-tab switching so the active tool's options are ALWAYS right in front of you!
-    if (toolId === 'color') {
-      this.selectTab('colors');
-    } else if (toolId === 'accessory') {
-      this.selectTab('stickers');
+    if (TOOL_META[toolId] && TOOL_META[toolId].isGrooming) {
+      this.lastGroomingTool = toolId;
     }
-
-    this._updateContextBar();
+    this._updateHeaderAndBanners();
   }
 
-  _updateContextBar() {
-    const meta = TOOL_META[this.activeTool] || TOOL_META.scissors;
-    const badge = document.getElementById('context-badge');
-    const title = document.getElementById('context-title');
-    const sizeGroup = document.getElementById('context-size-group');
-    const clearBtn = document.getElementById('btn-context-clear');
-    const eraseBtn = document.getElementById('btn-context-erase');
-    const banner = document.getElementById('tool-tip-banner');
+  selectPrimary(primaryId) {
+    this.activePrimary = primaryId;
 
-    const stMeta = this.accessories.getSelectedStickerMeta();
-
-    // Update Stickers dock button & Stickers tab banner to ALWAYS reflect the active sticker!
-    const dockIcon = document.getElementById('tool-sticker-icon');
-    const dockLabel = document.getElementById('tool-sticker-label');
-    if (dockIcon) dockIcon.textContent = stMeta.emoji;
-    if (dockLabel) dockLabel.textContent = stMeta.name.split(' ').pop();
-
-    const bannerEmoji = document.getElementById('active-sticker-emoji');
-    const bannerName = document.getElementById('active-sticker-name');
-    if (bannerEmoji) bannerEmoji.textContent = stMeta.emoji;
-    if (bannerName) bannerName.textContent = stMeta.name;
-
-    if (this.activeTool === 'accessory') {
-      if (badge) {
-        badge.textContent = stMeta.emoji;
-        badge.style.background = '#ffffff';
-      }
-      if (title) title.textContent = `Stamping: ${stMeta.name}`;
-      if (sizeGroup) sizeGroup.hidden = true;
-      if (clearBtn) clearBtn.hidden = true;
-      if (eraseBtn) eraseBtn.hidden = false;
-      if (banner) banner.textContent = `${stMeta.emoji} Tap to stick ${stMeta.name}, or drag items!`;
-    } else if (this.activeTool === 'color') {
-      if (badge) {
-        badge.textContent = this.selectedColor.rainbow ? '🌈' : '';
-        badge.style.background = this.selectedColor.rainbow ? '#ffffff' : this.selectedColor.hex;
-      }
-      if (title) title.textContent = this.selectedColor.rainbow ? 'Rainbow Spray' : 'Color Spray';
-      if (sizeGroup) sizeGroup.hidden = false;
-      if (clearBtn) clearBtn.hidden = true;
-      if (eraseBtn) eraseBtn.hidden = true;
-      if (banner) banner.textContent = TOOL_TIPS.color;
-    } else if (this.activeTool === 'eraser') {
-      if (badge) {
-        badge.textContent = meta.icon;
-        badge.style.background = '#ffffff';
-      }
-      if (title) title.textContent = meta.name;
-      if (sizeGroup) sizeGroup.hidden = false;
-      if (clearBtn) clearBtn.hidden = false;
-      if (eraseBtn) eraseBtn.hidden = true;
-      if (banner) banner.textContent = TOOL_TIPS.eraser;
-    } else {
-      if (badge) {
-        badge.textContent = meta.icon;
-        badge.style.background = '#ffffff';
-      }
-      if (title) title.textContent = meta.name;
-      if (sizeGroup) sizeGroup.hidden = !meta.hasSize;
-      if (clearBtn) clearBtn.hidden = true;
-      if (eraseBtn) eraseBtn.hidden = true;
-      if (banner) banner.textContent = TOOL_TIPS[this.activeTool] || '';
+    // Activate the corresponding canvas tool for this Primary Action
+    switch (primaryId) {
+      case 'trim':
+        this._setActiveTool(this.activeTrimTool);
+        break;
+      case 'grow':
+        this._setActiveTool('grow');
+        break;
+      case 'color':
+        this._setActiveTool('color');
+        break;
+      case 'dryer':
+        this._setActiveTool('dryer');
+        break;
+      case 'decor':
+        this._setActiveTool(this.decorMode === 'eraser' ? 'eraser' : 'accessory');
+        break;
+      case 'wear':
+        this.wearMode = 'adjust';
+        this._setActiveTool('wear');
+        break;
+      case 'styles':
+      case 'scenes':
+        // Non-brush menus: keep the user's last active grooming tool ready on the canvas!
+        if (!TOOL_META[this.activeTool]?.isGrooming) {
+          this._setActiveTool(this.lastGroomingTool);
+        }
+        break;
     }
-  }
 
-  selectTab(tabId) {
-    document.querySelectorAll('.tab-btn').forEach((b) => {
-      const isActive = b.dataset.tab === tabId;
+    // Highlight active primary action & display only its contextual submenu
+    document.querySelectorAll('.primary-btn').forEach((b) => {
+      const isActive = b.dataset.primary === primaryId;
       b.classList.toggle('active', isActive);
       b.setAttribute('aria-selected', String(isActive));
     });
-    document.querySelectorAll('.tab-pane').forEach((p) => {
-      p.classList.toggle('active', p.id === `pane-${tabId}`);
+
+    document.querySelectorAll('.submenu-pane').forEach((pane) => {
+      pane.classList.toggle('active', pane.id === `pane-${primaryId}`);
     });
+
+    // Reset submenu scroll cleanly to top when switching menus
+    const subBody = document.querySelector('.submenu-body');
+    if (subBody) subBody.scrollTop = 0;
+
+    this._syncUIState();
   }
 
   _setColor(opt) {
     if (opt.rainbow) {
-      this.selectedColor = { hex: '#ec4899', rgb: [236, 72, 153], rainbow: true };
+      this.selectedColor = { name: opt.name || 'Rainbow Magic', hex: '#ec4899', rgb: [236, 72, 153], rainbow: true };
     } else {
-      this.selectedColor = { hex: opt.hex, rgb: hexToRgb(opt.hex), rainbow: false };
+      this.selectedColor = { name: opt.name || 'Custom Color', hex: opt.hex, rgb: hexToRgb(opt.hex), rainbow: false };
       document.getElementById('custom-color-input').value = opt.hex;
     }
 
-    // Update spray tool icon color dynamically!
+    // Dynamically tint the Color primary button spray-can body!
     const sprayBody = document.getElementById('tool-spray-body');
     if (sprayBody) {
-      sprayBody.setAttribute('fill', this.selectedColor.rainbow ? '#f59e0b' : this.selectedColor.hex);
+      sprayBody.setAttribute('fill', this.selectedColor.rainbow ? 'url(#rainbow-spray-grad)' : this.selectedColor.hex);
     }
 
     // Highlight active swatch
@@ -665,10 +672,122 @@ class SantaSalonApp {
         : (!this.selectedColor.rainbow && sw.hex.toLowerCase() === this.selectedColor.hex.toLowerCase());
       btn.classList.toggle('active', match);
     });
-    this._updateContextBar();
+
+    this._updateHeaderAndBanners();
+  }
+
+  _updateHeaderAndBanners() {
+    const badge = document.getElementById('submenu-badge');
+    const title = document.getElementById('submenu-title');
+    const subtitle = document.getElementById('submenu-subtitle');
+    const statusPill = document.getElementById('submenu-status-pill');
+    const banner = document.getElementById('tool-tip-banner');
+    const mobileSizeBtn = document.getElementById('btn-mobile-size');
+
+    const stMeta = this.accessories.getSelectedStickerMeta();
+    const dryerMeta = DRYER_META[this.dryerStrength] || DRYER_META.medium;
+    const toolMeta = TOOL_META[this.activeTool] || TOOL_META.scissors;
+
+    // 1. Update primary Trim icon to reflect currently chosen trim tool
+    const svgScissors = document.getElementById('primary-trim-svg-scissors');
+    const svgTrimmer = document.getElementById('primary-trim-svg-trimmer');
+    const svgRazor = document.getElementById('primary-trim-svg-razor');
+    if (svgScissors) svgScissors.hidden = this.activeTrimTool !== 'scissors';
+    if (svgTrimmer) svgTrimmer.hidden = this.activeTrimTool !== 'trimmer';
+    if (svgRazor) svgRazor.hidden = this.activeTrimTool !== 'razor';
+
+    // 2. Update primary Decor icon to chosen decoration emoji (or eraser); label ALWAYS stays "Decor"!
+    const primaryDecorIcon = document.getElementById('primary-decor-icon');
+    if (primaryDecorIcon) {
+      primaryDecorIcon.textContent = this.decorMode === 'eraser' ? '🧽' : stMeta.emoji;
+    }
+
+    // 3. Show/hide floating mobile S/M/L size pill strictly for brush-sized tools
+    if (mobileSizeBtn) {
+      mobileSizeBtn.hidden = !toolMeta.hasSize;
+    }
+
+    // 4. Show/hide contextual Eraser size rows in Decor & Wear
+    const decorEraserSize = document.getElementById('decor-eraser-size-block');
+    if (decorEraserSize) decorEraserSize.hidden = !(this.activePrimary === 'decor' && this.activeTool === 'eraser');
+    const wearEraserSize = document.getElementById('wear-eraser-size-block');
+    if (wearEraserSize) wearEraserSize.hidden = !(this.activePrimary === 'wear' && this.activeTool === 'eraser');
+
+    // 5. Update Minimal 1-Word Submenu Header (Desktop/Tablet)
+    if (badge) badge.style.background = '#ffffff';
+    switch (this.activePrimary) {
+      case 'trim': {
+        const trimInfo = TOOL_META[this.activeTrimTool] || TOOL_META.scissors;
+        if (badge) badge.textContent = trimInfo.icon;
+        if (title) title.textContent = 'Trim';
+        break;
+      }
+      case 'grow':
+        if (badge) badge.textContent = '🧪';
+        if (title) title.textContent = 'Grow';
+        break;
+      case 'color':
+        if (badge) {
+          badge.textContent = this.selectedColor.rainbow ? '🌈' : '';
+          badge.style.background = this.selectedColor.rainbow ? '#ffffff' : this.selectedColor.hex;
+        }
+        if (title) title.textContent = 'Color';
+        break;
+      case 'dryer':
+        if (badge) badge.textContent = dryerMeta.icon;
+        if (title) title.textContent = 'Dryer';
+        break;
+      case 'decor':
+        if (badge) badge.textContent = this.activeTool === 'eraser' ? '🧽' : stMeta.emoji;
+        if (title) title.textContent = 'Decor';
+        break;
+      case 'wear':
+        if (badge) badge.textContent = this.activeTool === 'eraser' ? '🧽' : '🎩';
+        if (title) title.textContent = 'Wear';
+        break;
+      case 'styles':
+        if (badge) badge.textContent = '💈';
+        if (title) title.textContent = 'Styles';
+        break;
+      case 'scenes': {
+        const sc = SCENES.find((s) => s.id === this.santa.sceneId) || SCENES[0];
+        if (badge) badge.textContent = sc.emoji;
+        if (title) title.textContent = 'Scenes';
+        break;
+      }
+    }
   }
 
   _syncUIState() {
+    // Trim sub-cards
+    document.querySelectorAll('.trim-tool-card').forEach((el) => {
+      const isActive = el.dataset.trimTool === this.activeTrimTool;
+      el.classList.toggle('active', isActive);
+      el.setAttribute('aria-checked', String(isActive));
+    });
+
+    // Dryer strength cards
+    document.querySelectorAll('.strength-card').forEach((el) => {
+      const isActive = el.dataset.dryerStrength === this.dryerStrength;
+      el.classList.toggle('active', isActive);
+      el.setAttribute('aria-checked', String(isActive));
+    });
+
+    // Eraser toggle buttons in Decor & Wear
+    const decorEraserBtn = document.getElementById('btn-decor-eraser');
+    if (decorEraserBtn) {
+      const on = this.activeTool === 'eraser' && this.decorMode === 'eraser';
+      decorEraserBtn.classList.toggle('active', on);
+      decorEraserBtn.setAttribute('aria-pressed', String(on));
+    }
+    const wearEraserBtn = document.getElementById('btn-wear-eraser');
+    if (wearEraserBtn) {
+      const on = this.activeTool === 'eraser' && this.activePrimary === 'wear';
+      wearEraserBtn.classList.toggle('active', on);
+      wearEraserBtn.setAttribute('aria-pressed', String(on));
+    }
+
+    // Grids
     document.querySelectorAll('[data-hair-style]').forEach((el) => {
       el.classList.toggle('active', el.dataset.hairStyle === this.hair.hairStyleId);
     });
@@ -679,7 +798,8 @@ class SantaSalonApp {
       el.classList.toggle('active', this.accessories.isWearableActive(el.dataset.wearable));
     });
     document.querySelectorAll('[data-sticker]').forEach((el) => {
-      el.classList.toggle('active', el.dataset.sticker === this.accessories.selectedStickerId);
+      const isSelected = el.dataset.sticker === this.accessories.selectedStickerId && this.decorMode !== 'eraser';
+      el.classList.toggle('active', isSelected);
     });
     document.querySelectorAll('[data-scene]').forEach((el) => {
       el.classList.toggle('active', el.dataset.scene === this.santa.sceneId);
@@ -689,7 +809,8 @@ class SantaSalonApp {
     if (undoBtn) {
       undoBtn.disabled = this.undoStack.length === 0;
     }
-    this._updateContextBar();
+
+    this._updateHeaderAndBanners();
   }
 
   // ==================== UNDO & SURPRISE ====================
@@ -836,11 +957,11 @@ class SantaSalonApp {
     const rect = this.canvas.getBoundingClientRect();
     const cx = clientX - rect.left;
     const cy = clientY - rect.top;
-    let sx = (cx - this.view.offsetX) / this.view.scale;
+    const sx = (cx - this.view.offsetX) / this.view.scale;
     let sy = (cy - this.view.offsetY) / this.view.scale;
 
     // Slight ergonomic offset for touch fingers on grooming tools so kids see the blades clearly
-    if (pointerType === 'touch' && this.activeTool !== 'accessory') {
+    if (pointerType === 'touch' && this.activeTool !== 'accessory' && this.activeTool !== 'wear') {
       sy -= 24;
     }
     return { x: sx, y: sy };
@@ -872,7 +993,7 @@ class SantaSalonApp {
 
       const offsetY = this.santa.getIdleOffsetY(this.elapsed);
 
-      // Cute interactive cherry-nose boop! (unless placing a sticker directly on his nose)
+      // Cute interactive cherry-nose boop! (unless placing a sticker directly on his nose or erasing)
       const distNose = Math.hypot(pt.x - SANTA_GEO.noseX, (pt.y - offsetY) - SANTA_GEO.noseY);
       if (distNose < 28 && this.activeTool !== 'accessory' && this.activeTool !== 'eraser') {
         this.santa.triggerReaction('boop', true);
@@ -882,8 +1003,23 @@ class SantaSalonApp {
         }
       }
 
+      // Wear mode: smoothly drag/reposition any equipped hat, glasses, scarf, or sticker without cutting hair!
+      if (this.activeTool === 'wear') {
+        const hit = this.accessories.hitTestItem(pt.x, pt.y, offsetY);
+        if (hit) {
+          this.pointer.draggingItem = {
+            kind: hit.kind,
+            item: hit.item,
+            dx: hit.item.x - pt.x,
+            dy: (hit.item.y + offsetY) - pt.y,
+          };
+          this.sound.playPop(1.25);
+        }
+        return;
+      }
+
       if (this.activeTool === 'accessory') {
-        // Either grab an existing sticker/wearable to move it, or place the selected sticker!
+        // Either grab an existing sticker/wearable to move it, or place the selected decoration!
         const hit = this.accessories.hitTestItem(pt.x, pt.y, offsetY);
         if (hit) {
           this.pointer.draggingItem = {
@@ -928,17 +1064,7 @@ class SantaSalonApp {
 
       const offsetY = this.santa.getIdleOffsetY(this.elapsed);
 
-      // Cute interactive cherry-nose boop! (unless placing a sticker directly on his nose)
-      const distNose = Math.hypot(pt.x - SANTA_GEO.noseX, (pt.y - offsetY) - SANTA_GEO.noseY);
-      if (distNose < 28 && this.activeTool !== 'accessory' && this.activeTool !== 'eraser') {
-        this.santa.triggerReaction('boop', true);
-        this.sound.playPop(1.45);
-        for (let i = 0; i < 8; i++) {
-          this.hair.spawnSparkle(pt.x + (Math.random() - 0.5) * 40, pt.y + (Math.random() - 0.5) * 40, [255, 130, 145]);
-        }
-      }
-
-      if (this.activeTool === 'accessory') {
+      if (this.activeTool === 'wear' || this.activeTool === 'accessory') {
         if (this.pointer.draggingItem) {
           const d = this.pointer.draggingItem;
           d.item.x = pt.x + d.dx;
@@ -1008,7 +1134,8 @@ class SantaSalonApp {
       dy,
       radius,
       this.selectedColor,
-      offsetY
+      offsetY,
+      this.dryerStrength
     );
 
     if (this.activeTool === 'scissors') {
@@ -1151,7 +1278,7 @@ class SantaSalonApp {
     ctx.translate(x, y);
 
     // Soft target radius ring for brush/cutting/eraser tools
-    if (this.activeTool !== 'accessory') {
+    if (this.activeTool !== 'accessory' && this.activeTool !== 'wear') {
       ctx.strokeStyle = this.activeTool === 'eraser'
         ? 'rgba(251, 113, 133, 0.85)'
         : this.activeTool === 'grow'
@@ -1170,7 +1297,6 @@ class SantaSalonApp {
       case 'scissors': {
         const openAngle = down ? 0.08 + Math.abs(Math.sin(time * 28)) * 0.42 : 0.36;
         ctx.rotate(-0.55);
-        // Blades
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 7;
         ctx.lineCap = 'round';
@@ -1214,7 +1340,6 @@ class SantaSalonApp {
         const vibY = down ? (Math.random() - 0.5) * 4.5 : 0;
         ctx.translate(vibX, vibY);
         ctx.rotate(-0.35);
-        // Clipper teeth
         ctx.fillStyle = '#cbd5e1';
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 2.5;
@@ -1222,7 +1347,6 @@ class SantaSalonApp {
         ctx.roundRect(-24, -18, 48, 16, 4);
         ctx.fill();
         ctx.stroke();
-        // Clipper body
         ctx.fillStyle = '#2563eb';
         ctx.strokeStyle = '#1e3a8a';
         ctx.beginPath();
@@ -1238,7 +1362,6 @@ class SantaSalonApp {
 
       case 'razor': {
         ctx.rotate(-0.3);
-        // Razor head
         ctx.fillStyle = '#e2e8f0';
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 3;
@@ -1246,13 +1369,11 @@ class SantaSalonApp {
         ctx.roundRect(-30, -12, 60, 18, 6);
         ctx.fill();
         ctx.stroke();
-        // Blade slit
         ctx.strokeStyle = '#64748b';
         ctx.beginPath();
         ctx.moveTo(-22, -3);
         ctx.lineTo(22, -3);
         ctx.stroke();
-        // Red handle
         ctx.fillStyle = '#dc2626';
         ctx.strokeStyle = '#991b1b';
         ctx.beginPath();
@@ -1264,7 +1385,6 @@ class SantaSalonApp {
 
       case 'grow': {
         ctx.rotate(-0.28);
-        // Magic green glowing potion bottle
         ctx.fillStyle = '#22c55e';
         ctx.strokeStyle = '#15803d';
         ctx.lineWidth = 3;
@@ -1294,7 +1414,6 @@ class SantaSalonApp {
         ctx.roundRect(-14, 0, 32, 46, 8);
         ctx.fill();
         ctx.stroke();
-        // Nozzle cap
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
         ctx.roundRect(-8, -14, 20, 14, 4);
@@ -1304,9 +1423,13 @@ class SantaSalonApp {
       }
 
       case 'dryer': {
+        const shake = down ? (this.dryerStrength === 'high' ? 4.2 : this.dryerStrength === 'low' ? 1.0 : 2.2) : 0;
+        if (shake > 0) {
+          ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        }
         ctx.rotate(-0.2);
         // Barrel
-        ctx.fillStyle = '#a855f7';
+        ctx.fillStyle = this.dryerStrength === 'high' ? '#9333ea' : '#a855f7';
         ctx.strokeStyle = '#581c87';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -1319,11 +1442,25 @@ class SantaSalonApp {
         ctx.roundRect(14, 12, 18, 36, 8);
         ctx.fill();
         ctx.stroke();
+        // Wind puffs out of nozzle when active
+        if (down) {
+          ctx.strokeStyle = this.dryerStrength === 'high' ? '#fde047' : '#bae6fd';
+          ctx.lineWidth = this.dryerStrength === 'high' ? 3.5 : 2.5;
+          ctx.lineCap = 'round';
+          const lines = this.dryerStrength === 'high' ? 3 : this.dryerStrength === 'low' ? 1 : 2;
+          for (let i = 0; i < lines; i++) {
+            const ly = -8 + i * 7;
+            ctx.beginPath();
+            ctx.moveTo(-22, ly);
+            ctx.lineTo(-34 - (this.dryerStrength === 'high' ? 10 : 0), ly);
+            ctx.stroke();
+          }
+        }
         break;
       }
 
       case 'accessory': {
-        // Show a soft live ghost preview of the EXACT currently selected sticker right under the cursor!
+        // Show a soft live ghost preview of the EXACT currently selected decoration right under the cursor!
         const hoveringItem = this.pointer.draggingItem || this.accessories.hitTestItem(x, y, 0);
         if (hoveringItem) {
           ctx.strokeStyle = '#38bdf8';
@@ -1344,6 +1481,34 @@ class SantaSalonApp {
           ctx.arc(0, 0, 28, 0, Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
+        }
+        break;
+      }
+
+      case 'wear': {
+        const hoveringItem = this.pointer.draggingItem || this.accessories.hitTestItem(x, y, 0);
+        if (hoveringItem) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = '20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(down ? '✊' : '✋', 0, 1);
+        } else {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
         }
         break;
       }

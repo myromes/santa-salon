@@ -148,6 +148,10 @@ export class AccessoryManager {
     this.stickers = [];
   }
 
+  clearWearables() {
+    this.wearables = { hat: null, glasses: null, neck: null };
+  }
+
   clearAll() {
     this.wearables = { hat: null, glasses: null, neck: null };
     this.stickers = [];

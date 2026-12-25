@@ -13,6 +13,40 @@ const _ly = new Float32Array(NODE_COUNT);
 const _rx = new Float32Array(NODE_COUNT);
 const _ry = new Float32Array(NODE_COUNT);
 
+// Blow Dryer strength presets (Gentle 0.55x, Breezy 1.0x default, Turbo 1.85x)
+const DRYER_PROFILES = {
+  low: {
+    forceMul: 0.55,
+    styleMul: 0.65,
+    radiusMul: 1.35,
+    windChance: 0.48,
+    windCount: 1,
+    windSpeed: 135,
+    streakBase: 12,
+    jitter: 18,
+  },
+  medium: {
+    forceMul: 1.0,
+    styleMul: 1.0,
+    radiusMul: 1.6,
+    windChance: 0.78,
+    windCount: 1,
+    windSpeed: 190,
+    streakBase: 16,
+    jitter: 35,
+  },
+  high: {
+    forceMul: 1.85,
+    styleMul: 1.45,
+    radiusMul: 1.9,
+    windChance: 0.98,
+    windCount: 3,
+    windSpeed: 295,
+    streakBase: 22,
+    jitter: 68,
+  },
+};
+
 // Precomputed plush-taper profile lookup tables (eliminates ~6,000 Math.pow/Math.sin calls per frame!)
 const _PROF_BODY = new Float32Array(NODE_COUNT);
 const _PROF_TIP = new Float32Array(NODE_COUNT);
@@ -385,7 +419,7 @@ export class HairEngine {
   }
 
   // Apply active interactive tool at (x, y) with movement delta (dx, dy)
-  applyTool(tool, x, y, dx, dy, radius, colorOpt, offsetY = 0) {
+  applyTool(tool, x, y, dx, dy, radius, colorOpt, offsetY = 0, dryerStrength = 'medium') {
     let affected = 0;
     const r2 = radius * radius;
     const localY = y - offsetY; // strand nodes live in un-offset Santa space
@@ -585,27 +619,35 @@ export class HairEngine {
     }
 
     if (tool === 'dryer') {
+      const profile = DRYER_PROFILES[dryerStrength] || DRYER_PROFILES.medium;
       const moveMag = Math.hypot(dx, dy);
       const windAngle = moveMag > 1.2 ? Math.atan2(dy, dx) : Math.atan2(localY - 430, x - 450);
       const wx = Math.cos(windAngle);
       const wy = Math.sin(windAngle);
 
-      if (Math.random() < 0.78) {
-        this.particles.push({
-          kind: 'wind',
-          x: x + (Math.random() - 0.5) * radius * 0.8,
-          y: y + (Math.random() - 0.5) * radius * 0.8,
-          vx: wx * (190 + Math.random() * 120),
-          vy: wy * (190 + Math.random() * 120),
-          r: 16 + Math.random() * 20,
-          angle: windAngle,
-          life: 0.24,
-          maxLife: 0.24,
-        });
+      if (Math.random() < profile.windChance) {
+        for (let p = 0; p < profile.windCount; p++) {
+          const spd = profile.windSpeed + Math.random() * 120;
+          this.particles.push({
+            kind: 'wind',
+            x: x + (Math.random() - 0.5) * radius * 0.9,
+            y: y + (Math.random() - 0.5) * radius * 0.9,
+            vx: wx * spd,
+            vy: wy * spd,
+            r: profile.streakBase + Math.random() * 20,
+            angle: windAngle,
+            life: 0.24,
+            maxLife: 0.24,
+          });
+        }
       }
 
-      const dryRadius = radius * 1.6;
+      const dryRadius = radius * profile.radiusMul;
       const dr2 = dryRadius * dryRadius;
+      const forceScale = 440 * profile.forceMul;
+      const styleScale = 0.09 * profile.styleMul;
+      const jitter = profile.jitter;
+
       for (const s of this.strands) {
         if (s.len <= 14) continue;
         let hit = false;
@@ -615,12 +657,12 @@ export class HairEngine {
           if (d2 < dr2) {
             const factor = (1 - Math.sqrt(d2) / dryRadius) * (k / SEGMENTS);
             // Smooth wind impulse + gentle styling memory into restDirs so hair holds swoops!
-            n.vx += wx * factor * 440 + (Math.random() - 0.5) * 35;
-            n.vy += wy * factor * 440 + (Math.random() - 0.5) * 35;
+            n.vx += wx * factor * forceScale + (Math.random() - 0.5) * jitter;
+            n.vy += wy * factor * forceScale + (Math.random() - 0.5) * jitter;
 
             const rd = s.restDirs[k - 1];
-            rd.x = lerp(rd.x, wx, factor * 0.09);
-            rd.y = lerp(rd.y, wy, factor * 0.09);
+            rd.x = lerp(rd.x, wx, factor * styleScale);
+            rd.y = lerp(rd.y, wy, factor * styleScale);
             const rLen = Math.sqrt(rd.x * rd.x + rd.y * rd.y) || 1;
             rd.x /= rLen;
             rd.y /= rLen;
