@@ -268,6 +268,17 @@
     filter: brightness(1.05);
   }
 
+  .pill-share {
+    background: linear-gradient(180deg, #27b475 0%, #168454 100%);
+    color: #fff;
+    border: 2px solid #6ee7b7;
+    box-shadow: 0 4px 0 #0f5c3a;
+  }
+
+  .pill-share:hover {
+    filter: brightness(1.06);
+  }
+
   /* Unified Primary Action Dock */
   .primary-dock {
     display: flex;
@@ -982,13 +993,13 @@
     padding: 0;
     border: none;
     background: transparent;
-    max-width: min(94vw, 520px);
+    max-width: min(94vw, 460px);
     width: 100%;
     overflow: visible;
   }
 
   .selfie-dialog::backdrop {
-    background: rgba(10, 22, 38, 0.72);
+    background: rgba(10, 22, 38, 0.74);
     backdrop-filter: blur(6px);
   }
 
@@ -996,11 +1007,11 @@
     background: var(--cream);
     border: 3px solid #fff;
     border-radius: 26px;
-    padding: 18px;
+    padding: 16px;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
 
   .selfie-header {
@@ -1009,9 +1020,32 @@
     justify-content: space-between;
   }
 
+  .selfie-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .selfie-title-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    overflow: hidden;
+    box-shadow: 0 2px 0 #9f7110;
+    flex-shrink: 0;
+  }
+
+  .selfie-title-icon img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
   .selfie-header h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.22rem;
+    font-weight: 900;
     color: var(--red-dark);
   }
 
@@ -1020,41 +1054,45 @@
     height: 36px;
     border-radius: 50%;
     background: #f1e6d2;
-    font-weight: 900;
-    font-size: 1rem;
+    color: var(--ink);
     display: grid;
     place-items: center;
   }
 
-  .polaroid-frame {
-    background: #ffffff;
-    padding: 12px 12px 18px;
-    border-radius: 16px;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
-    border: 1px solid #eadfcd;
-    text-align: center;
+  .close-btn svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+  }
+
+  .polaroid-preview-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
   }
 
   #selfie-preview-img {
     width: 100%;
-    aspect-ratio: 1;
+    max-height: 58dvh;
     object-fit: contain;
-    border-radius: 10px;
+    border-radius: 16px;
     display: block;
-    background: #173a54;
-  }
-
-  .polaroid-caption {
-    margin-top: 10px;
-    font-size: 1rem;
-    font-weight: 800;
-    color: var(--red-dark);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+    border: 1.5px solid #e6dbc6;
+    background: #fffdf8;
   }
 
   .selfie-actions {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .selfie-actions .action-pill {
+    width: 100%;
+    padding: 0 10px;
+    min-height: 44px;
+    font-size: 0.88rem;
   }
 }
 
@@ -1163,10 +1201,10 @@
       font-size: 0.88rem;
     }
 
-    .pill-secondary,
-    .pill-warm,
-    .pill-surprise,
-    .pill-icon-only {
+    .top-actions .pill-secondary,
+    .top-actions .pill-warm,
+    .top-actions .pill-surprise,
+    .top-actions .pill-icon-only {
       width: 34px;
       padding: 0;
     }
@@ -1362,23 +1400,20 @@
     }
 
     .selfie-dialog {
-      max-width: min(94vw, 390px);
+      max-width: min(94vw, 376px);
     }
 
     .selfie-card {
-      padding: 14px;
+      padding: 13px;
       gap: 10px;
       border-radius: 20px;
     }
 
-    .polaroid-frame {
-      padding: 8px 8px 12px;
-    }
-
     .selfie-actions .action-pill {
-      width: auto;
-      padding: 0 14px;
+      width: 100%;
+      padding: 0 8px;
       min-height: 40px;
+      font-size: 0.82rem;
     }
   }
 

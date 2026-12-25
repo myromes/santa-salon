@@ -484,19 +484,52 @@
   <dialog id="selfie-dialog" class="selfie-dialog" aria-labelledby="selfie-title">
     <div class="selfie-card">
       <div class="selfie-header">
-        <h2 id="selfie-title">📸 Selfie!</h2>
-        <button id="btn-close-selfie" class="close-btn" type="button" aria-label="Close">✕</button>
+        <div class="selfie-title-wrap">
+          <span class="selfie-title-icon" aria-hidden="true">
+            <img src="icons/icon-192.png" alt="" width="30" height="30" />
+          </span>
+          <h2 id="selfie-title">Selfie!</h2>
+        </div>
+        <button id="btn-close-selfie" class="close-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 7L17 17M17 7L7 17" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+        </button>
       </div>
-      <div class="polaroid-frame">
-        <img id="selfie-preview-img" alt="Santa selfie" />
-        <div class="polaroid-caption">Santa's Salon ✨</div>
+
+      <div class="polaroid-preview-wrap">
+        <img id="selfie-preview-img" alt="Santa's Salon selfie Polaroid" />
       </div>
+
       <div class="selfie-actions">
-        <a id="btn-download-selfie" class="action-pill pill-camera" download="santa-selfie.png" href="#">
-          <span aria-hidden="true">💾</span> Save
+        <button id="btn-share-selfie" class="action-pill pill-share" type="button">
+          <span class="icon header-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 4V14.5M12 4L8 8M12 4L16 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M5 13V17.5C5 18.9 6.1 20 7.5 20H16.5C17.9 20 19 18.9 19 17.5V13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span id="share-btn-label">Share</span>
+        </button>
+
+        <a id="btn-download-selfie" class="action-pill pill-camera" download="santas-salon-selfie.png" href="#">
+          <span class="icon header-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 4V14.5M12 14.5L8 10.5M12 14.5L16 10.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M5 16.5V17.5C5 18.9 6.1 20 7.5 20H16.5C17.9 20 19 18.9 19 17.5V16.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>Save</span>
         </a>
+
         <button id="btn-keep-styling" class="action-pill pill-secondary" type="button">
-          <span aria-hidden="true">🎨</span> Back
+          <span class="icon header-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M10 7L5 12L10 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M6 12H19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>Back</span>
         </button>
       </div>
     </div>

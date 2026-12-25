@@ -119,6 +119,12 @@ class SantaSalonApp {
       pendingSnapshot: null,
     };
 
+    // Preload app icon image so exported & shared Selfie Polaroids always include the bespoke logo icon!
+    this._brandIconImg = new Image();
+    this._brandIconImg.src = 'icons/icon-192.png';
+    this._lastSelfieBlob = null;
+    this._lastSelfieDataUrl = '';
+
     // Undo stack (max 25 states)
     this.undoStack = [];
     this.maxUndo = 25;
@@ -569,6 +575,11 @@ class SantaSalonApp {
     });
 
     document.getElementById('btn-selfie').addEventListener('click', () => this._takeSelfie());
+
+    const shareBtn = document.getElementById('btn-share-selfie');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', () => this._shareSelfie());
+    }
 
     const selfieDialog = document.getElementById('selfie-dialog');
     document.getElementById('btn-close-selfie').addEventListener('click', () => selfieDialog.close());
@@ -1243,7 +1254,7 @@ class SantaSalonApp {
     }
   }
 
-  // ==================== SELFIE PHOTO BOOTH ====================
+  // ==================== SELFIE PHOTO BOOTH & NATIVE SHARE ====================
 
   _takeSelfie() {
     this.sound.playSelfieShutter();
@@ -1256,35 +1267,196 @@ class SantaSalonApp {
       requestAnimationFrame(() => flash.classList.remove('flashing'));
     });
 
-    // Render crisp 900x900 photo without cursor
+    // Render crisp branded Polaroid PNG (960 x 1110) so shared/saved photos clearly showcase Santa's Salon!
+    const W = 960;
+    const H = 1110;
+    const PAD = 30;
     const off = document.createElement('canvas');
-    off.width = 900;
-    off.height = 900;
+    off.width = W;
+    off.height = H;
     const octx = off.getContext('2d');
-    this._renderSceneToContext(octx, this.elapsed, false);
 
-    // Decorative corner snow-gold photo badge
+    // 1. Warm snow-cream Polaroid card background + subtle gold frame trim
+    octx.fillStyle = '#fffdf8';
+    octx.fillRect(0, 0, W, H);
+    octx.strokeStyle = '#eadbc0';
+    octx.lineWidth = 6;
+    octx.strokeRect(3, 3, W - 6, H - 6);
+
+    // 2. Clipped 900x900 Santa portrait inside rounded Polaroid window
     octx.save();
-    octx.fillStyle = 'rgba(255, 250, 240, 0.9)';
     octx.beginPath();
-    octx.roundRect(22, 836, 260, 42, 21);
-    octx.fill();
-    octx.font = '800 20px "Fredoka", "Avenir Next Rounded", ui-rounded, sans-serif';
-    octx.fillStyle = '#b91c1c';
-    octx.textAlign = 'center';
-    octx.textBaseline = 'middle';
-    octx.fillText("🎅 Santa's Salon ✨", 152, 858);
+    octx.roundRect(PAD, PAD, 900, 900, 22);
+    octx.clip();
+    octx.translate(PAD, PAD);
+    this._renderSceneToContext(octx, this.elapsed, false);
     octx.restore();
 
+    // Subtle crisp frame stroke around photo window
+    octx.strokeStyle = 'rgba(180, 145, 95, 0.35)';
+    octx.lineWidth = 3;
+    octx.beginPath();
+    octx.roundRect(PAD, PAD, 900, 900, 22);
+    octx.stroke();
+
+    // 3. Branded Polaroid Footer: Illustrated App Icon + Two-Tone Santa's Salon Wordmark + Playable URL!
+    const footerY = PAD + 900; // 930
+    const footerCenterY = footerY + (H - footerY) / 2; // 1020
+
+    // Measure wordmark so icon + wordmark lockup centers gracefully
+    const fontFamily = '"Fredoka", "Avenir Next Rounded", "SF Pro Rounded", "Nunito", ui-rounded, sans-serif';
+    octx.font = `900 50px ${fontFamily}`;
+    const santaW = octx.measureText("Santa's ").width;
+    const salonW = octx.measureText('Salon').width;
+    const sparkleW = 30;
+    const textBlockW = Math.max(santaW + salonW + sparkleW, 385);
+    const iconSize = 94;
+    const lockupGap = 24;
+    const totalW = iconSize + lockupGap + textBlockW;
+    const startX = (W - totalW) / 2;
+    const iconY = footerCenterY - iconSize / 2;
+
+    // App Icon Badge
+    octx.save();
+    octx.beginPath();
+    octx.roundRect(startX, iconY, iconSize, iconSize, 22);
+    octx.clip();
+    if (this._brandIconImg && this._brandIconImg.complete && this._brandIconImg.naturalWidth > 0) {
+      octx.drawImage(this._brandIconImg, startX, iconY, iconSize, iconSize);
+    } else {
+      octx.fillStyle = '#133d58';
+      octx.fillRect(startX, iconY, iconSize, iconSize);
+    }
+    octx.restore();
+
+    octx.strokeStyle = '#f5b727';
+    octx.lineWidth = 4;
+    octx.beginPath();
+    octx.roundRect(startX, iconY, iconSize, iconSize, 22);
+    octx.stroke();
+
+    // Two-Tone Wordmark ("Santa's" in candy red + "Salon" in pine green + golden sparkle!)
+    const textX = startX + iconSize + lockupGap;
+    const titleY = footerCenterY - 12;
+    octx.textAlign = 'left';
+    octx.textBaseline = 'middle';
+    octx.font = `900 50px ${fontFamily}`;
+    octx.fillStyle = '#d92d3a';
+    octx.fillText("Santa's ", textX, titleY);
+    octx.fillStyle = '#1f8a5b';
+    octx.fillText('Salon', textX + santaW, titleY);
+
+    // Golden 4-point sparkle beside Salon
+    const spX = textX + santaW + salonW + 18;
+    const spY = titleY - 14;
+    octx.fillStyle = '#f5b727';
+    octx.beginPath();
+    octx.moveTo(spX, spY - 14);
+    octx.quadraticCurveTo(spX, spY, spX + 14, spY);
+    octx.quadraticCurveTo(spX, spY, spX, spY + 14);
+    octx.quadraticCurveTo(spX, spY, spX - 14, spY);
+    octx.quadraticCurveTo(spX, spY, spX, spY - 14);
+    octx.fill();
+
+    // Shareable Site URL underneath so friends/family know right where it was made!
+    const isLocal = !window.location.hostname || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const displayUrl = isLocal
+      ? 'myromes.github.io/santa-salon'
+      : `${window.location.host}${window.location.pathname}`.replace(/\/$/, '');
+    octx.font = `700 24px ${fontFamily}`;
+    octx.fillStyle = '#64748b';
+    octx.fillText(displayUrl, textX, footerCenterY + 30);
+
     const dataUrl = off.toDataURL('image/png');
+    this._lastSelfieDataUrl = dataUrl;
+    this._lastSelfieBlob = null;
+    if (typeof off.toBlob === 'function') {
+      off.toBlob((blob) => {
+        this._lastSelfieBlob = blob;
+      }, 'image/png');
+    }
+
     document.getElementById('selfie-preview-img').src = dataUrl;
     document.getElementById('btn-download-selfie').href = dataUrl;
+
+    const shareLabel = document.getElementById('share-btn-label');
+    if (shareLabel) shareLabel.textContent = 'Share';
 
     const dialog = document.getElementById('selfie-dialog');
     if (typeof dialog.showModal === 'function') {
       dialog.showModal();
     } else {
       dialog.setAttribute('open', '');
+    }
+  }
+
+  async _shareSelfie() {
+    const shareLabel = document.getElementById('share-btn-label');
+    const flashLabel = (msg) => {
+      if (!shareLabel) return;
+      shareLabel.textContent = msg;
+      setTimeout(() => {
+        if (shareLabel) shareLabel.textContent = 'Share';
+      }, 1800);
+    };
+
+    const shareUrl = 'https://myromes.github.io/santa-salon/';
+    const shareTitle = "Santa's Salon";
+    const shareText = "Look at my Santa makeover! Make yours at Santa's Salon:";
+
+    try {
+      let blob = this._lastSelfieBlob;
+      if (!blob && this._lastSelfieDataUrl) {
+        const res = await fetch(this._lastSelfieDataUrl);
+        blob = await res.blob();
+        this._lastSelfieBlob = blob;
+      }
+
+      // 1. Best path: Native Device Share Sheet with the Polaroid PNG image attached (iOS, Android, Safari)!
+      if (blob && typeof File !== 'undefined' && navigator.share) {
+        const file = new File([blob], 'santas-salon-selfie.png', { type: 'image/png' });
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: shareTitle,
+            text: shareText,
+          });
+          this.sound.playPop(1.2);
+          flashLabel('Shared!');
+          return;
+        }
+      }
+
+      // 2. Fallback: Native Share Sheet with link & title
+      if (navigator.share) {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl,
+        });
+        this.sound.playPop(1.2);
+        flashLabel('Shared!');
+        return;
+      }
+
+      // 3. Desktop fallback: Copy Polaroid PNG directly to clipboard
+      if (blob && navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        this.sound.playPop(1.2);
+        flashLabel('Copied!');
+        return;
+      }
+
+      // 4. Final fallback: Trigger Save download
+      const dl = document.getElementById('btn-download-selfie');
+      if (dl) dl.click();
+      flashLabel('Saved!');
+    } catch (err) {
+      // User dismissed native share sheet cleanly — no error needed
+      if (err && err.name === 'AbortError') return;
+      const dl = document.getElementById('btn-download-selfie');
+      if (dl) dl.click();
+      flashLabel('Saved!');
     }
   }
 
