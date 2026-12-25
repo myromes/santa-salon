@@ -70,6 +70,7 @@ function makeStrand(opts) {
   // Per-node colors (6 stops) for ultra-smooth spray dyeing & ombre!
   const colors = Array.from({ length: SEGMENTS + 1 }, () => [c[0], c[1], c[2]]);
 
+  const baseW = opts.width ?? 15;
   return {
     zone: opts.zone,         // 'hair' | 'beard'
     layer: opts.layer,       // 'back' | 'hair' | 'beard' | 'mustache'
@@ -77,7 +78,8 @@ function makeStrand(opts) {
     ay: opts.ay,
     len,
     maxLen: opts.maxLen ?? 270,
-    width: opts.width ?? 15, // root width (tapers smoothly to a pointed hair tip!)
+    width: baseW,            // root width (can grow bushier with Magic Grow!)
+    baseWidth: baseW,
     taper: opts.taper ?? 0.08, // tip ratio (0.06 = sharp wispy tip, 0.35 = blunt scissor cut)
     stiffness: opts.stiffness ?? 0.28, // how strongly strand holds its styled shape vs gravity
     gravity: opts.gravity ?? 0.32,     // natural downward drape
@@ -559,35 +561,61 @@ export function buildBeardPreset(styleId, color = DEFAULT_WHITE) {
     }
   }
 
-  // 2. Iconic Plush Santa Mustache (56 billowy sweeping wing locks right below cherry nose!)
-  const stachePerSide = 28;
+  // 2. Iconic Fluffy Cloud-Plush Santa Mustache (layered billowy curls, NOT straight carrots!)
+  // Two full rounded cloud wings tucking softly beneath Santa's cherry nose and curving naturally into his beard
+  const stachePerSide = 34;
   for (const side of [-1, 1]) {
     for (let i = 0; i < stachePerSide; i++) {
-      const u = i / (stachePerSide - 1); // 0 near center -> 1 outer corner
-      const ax = cx + side * (3 + u * 44);
-      const ay = 468 + u * 10 + (rand() - 0.5) * 6;
-      const isWisp = i % 4 === 0;
+      const u = i / (stachePerSide - 1); // 0 right under nose center -> 1 outer cheek swirl
+      const row = i % 3; // 0 = upper arch, 1 = plush middle cloud, 2 = lower draping lip curl
+      const ax = cx + side * (2 + u * 36) + (rand() - 0.5) * 4;
+      const ay = 463 + u * 8 + row * 5 + (rand() - 0.5) * 4;
 
-      let angle = side < 0 ? Math.PI - 0.18 - u * 0.16 : 0.18 + u * 0.16;
-      let curve = side * (0.42 - u * 0.1);
-      let len = 62 + (1 - u * 0.38) * 34 + rand() * 10;
-      let width = isWisp ? 10 + rand() * 3 : 18 + rand() * 5;
-      let stiffness = 0.46;
+      // Soft arched cloud flow: puffs outward & arches gracefully DOWN-and-OUT with playful curled ends
+      let angle;
+      let curve;
+      let len;
+      let width;
+      let waveAmp = 0.28;
+      let waveFreq = 1.9;
+      let stiffness = 0.42;
+      let taper = 0.22; // softly rounded fluffy tips rather than sharp carrot needles!
 
       if (styleId === 'handlebar') {
-        // Twirly curled-up dapper handlebar tips!
-        angle = side < 0 ? Math.PI - 0.08 : 0.08;
-        curve = -side * 1.45; // curls briskly UP into classic handlebar spirals!
-        len = 74 + (1 - u * 0.3) * 28 + rand() * 8;
-        width = isWisp ? 5.5 + rand() * 2 : 10.5 + rand() * 3;
+        // Sleek twirly curled-up dapper handlebar mustache
+        angle = side < 0 ? Math.PI - 0.06 : 0.06;
+        curve = -side * 1.55;
+        len = 66 + (1 - u * 0.32) * 24 + rand() * 8;
+        width = 11 + rand() * 4;
+        waveAmp = 0.06;
         stiffness = 0.62;
+        taper = 0.06;
       } else if (styleId === 'wizard') {
-        angle = side < 0 ? Math.PI - 0.48 : 0.48;
-        curve = side * 0.45;
-        len = 86 + (1 - u * 0.3) * 26 + rand() * 12;
-        stiffness = 0.35;
+        // Lush long drooping wizard mustache flowing down into the beard
+        angle = side < 0 ? Math.PI - 0.52 - row * 0.14 : 0.52 + row * 0.14;
+        curve = side * (0.58 - u * 0.2);
+        len = 66 + (1 - u * 0.25) * 26 + rand() * 12;
+        width = 20 + rand() * 6;
+        stiffness = 0.34;
+        taper = 0.14;
       } else if (styleId === 'shaven') {
+        angle = side < 0 ? Math.PI - 0.3 : 0.3;
+        curve = side * 0.5;
         len = 0;
+        width = 20;
+      } else {
+        // Classic Fluffy Jolly Santa Mustache!
+        // Inner locks puff softly down/out over upper lip; outer locks curve roundly & finish in a cozy fluffy curl
+        const droop = 0.36 + u * 0.38 + row * 0.22; // angles cleanly down-and-out (not flat horizontal!)
+        angle = side < 0 ? Math.PI - droop : droop;
+        // Upper locks curve gently outward & slightly up at the very fluffy curl; lower locks hug down softly
+        curve = row === 2
+          ? side * (0.45 - u * 0.25)
+          : -side * (0.28 + u * 0.48);
+        // Shorter, plumper cloud proportions so it frames the smile joyfully!
+        const cloudBell = Math.sin(u * Math.PI * 0.85 + 0.25);
+        len = 36 + cloudBell * 24 + (row === 1 ? 6 : 0) + rand() * 8;
+        width = 21 + cloudBell * 7 + rand() * 5;
       }
 
       strands.push(makeStrand({
@@ -597,18 +625,18 @@ export function buildBeardPreset(styleId, color = DEFAULT_WHITE) {
         ay,
         angle,
         curve,
-        waveAmp: styleId === 'handlebar' ? 0.06 : 0.14,
-        waveFreq: 1.5,
-        wavePhase: u * 2,
+        waveAmp,
+        waveFreq,
+        wavePhase: u * 2.4 + row,
         len,
-        maxLen: 165,
+        maxLen: 155,
         width,
-        taper: 0.05,
+        taper,
         stiffness,
-        gravity: styleId === 'handlebar' ? 0.04 : 0.18,
-        depthShade: 0.97 + (isWisp ? 0.05 : 0),
+        gravity: styleId === 'handlebar' ? 0.04 : 0.22,
+        depthShade: 0.94 + row * 0.045,
         color,
-        zOrder: 100 + (1 - u) * 10 + (isWisp ? 4 : 0) + rand(),
+        zOrder: 100 + row * 8 + (1 - u) * 6 + rand(),
       }));
     }
   }

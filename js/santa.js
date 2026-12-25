@@ -27,27 +27,33 @@ export const SCENES = [
 ];
 
 const REACTION_LINES = {
-  shave: ['Brrr, chilly chin!', 'So smooth!', 'Tickles!', 'Ho ho WHOA!'],
-  trim: ['Bzzzz! Nice & neat!', 'Looking sharp!', 'Ooh, fuzzy!'],
-  snip: ['Snip snip!', 'Ooh, fancy cut!', 'Stylish!'],
+  shave: ['Brrr, chilly chin!', 'So smooth!', 'Wait... where did it go?!', 'Ho ho WHOA!'],
+  trim: ['Bzzzz! Nice & neat!', 'Looking sharp!', 'Ooh, tickles!'],
+  snip: ['Snip snip!', 'Ooh, fancy cut!', 'Hmm, interesting!', 'Stylish!'],
   color: ['Groovy color!', 'So bright!', 'Ho ho fabulous!', 'Mrs. Claus will love it!'],
-  grow: ['Whoa, magic!', 'So fluffy!', 'Growing fast!'],
+  grow: ['Whoa, so bushy!', 'Magic hair!', 'Growing fast!'],
   dryer: ['Woooosh!', 'So breezy!', 'Windy North Pole!'],
-  accessory: ['Snazzy!', 'Looking festive!', 'Deck the beard!'],
+  accessory: ['Snazzy!', 'Looking cool!', 'Deck the beard!'],
+  boop: ['Boop! Ho Ho!', 'Hehe, my nose!', 'Rudolph? Is that you?'],
   reset: ['Classic Santa is back!', 'Ho Ho Ho!'],
 };
+
+const IDLE_MOODS = ['happy', 'smirk', 'wink', 'confused', 'happy', 'smirk'];
 
 export class SantaRenderer {
   constructor() {
     this.sceneId = 'salon';
     this.snowEnabled = true;
 
-    // Animated expression state
-    this.mood = 'happy'; // happy, surprised, tickled, amazed, breezy, excited
+    // Animated dynamic expression state
+    this.mood = 'happy'; // happy, smirk, confused, wink, surprised, tickled, amazed, breezy, excited
     this.moodTimer = 0;
+    this.idleMoodTimer = 3.2;
+    this.idleMoodIdx = 0;
     this.blinkTimer = 2.4;
     this.blinkAmount = 0; // 0 = open, 1 = closed
     this.chuckleBounce = 0;
+    this.browTilt = 0; // smoothly interpolated personality lean
     this.lookX = 450;
     this.lookY = 420;
 
@@ -86,24 +92,29 @@ export class SantaRenderer {
   }
 
   triggerReaction(kind, forceBubble = false) {
-    const moodMap = {
-      shave: 'surprised',
-      trim: 'tickled',
-      snip: 'happy',
-      color: 'excited',
-      grow: 'amazed',
-      dryer: 'breezy',
-      accessory: 'excited',
-      reset: 'happy',
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const moodChoices = {
+      shave: ['surprised', 'confused', 'surprised'],
+      trim: ['tickled', 'smirk', 'tickled'],
+      snip: ['smirk', 'confused', 'happy', 'wink'],
+      color: ['excited', 'amazed', 'smirk'],
+      grow: ['amazed', 'surprised', 'excited'],
+      dryer: ['breezy'],
+      accessory: ['smirk', 'wink', 'excited'],
+      boop: ['wink', 'tickled', 'surprised'],
+      reset: ['happy', 'wink'],
     };
-    this.mood = moodMap[kind] || 'happy';
-    this.moodTimer = 1.1;
-    if (kind === 'accessory' || kind === 'reset' || kind === 'color') {
-      this.chuckleBounce = Math.min(1, this.chuckleBounce + 0.65);
+    const pool = moodChoices[kind] || ['happy'];
+    this.mood = pick(pool);
+    this.moodTimer = kind === 'boop' ? 1.8 : 1.45;
+    this.idleMoodTimer = 4.0 + Math.random() * 2.5;
+
+    if (kind === 'accessory' || kind === 'reset' || kind === 'color' || kind === 'boop') {
+      this.chuckleBounce = Math.min(1, this.chuckleBounce + 0.7);
     }
 
     const now = performance.now();
-    if (forceBubble || (now - this.lastSpeechAt > 3600 && Math.random() < 0.22)) {
+    if (forceBubble || (now - this.lastSpeechAt > 3400 && Math.random() < 0.28)) {
       const list = REACTION_LINES[kind];
       if (list && list.length) {
         this.speechText = list[Math.floor(Math.random() * list.length)];
@@ -119,19 +130,30 @@ export class SantaRenderer {
     if (this.blinkTimer <= 0) {
       this.blinkAmount = Math.min(1, this.blinkAmount + dt * 14);
       if (this.blinkAmount >= 1) {
-        this.blinkTimer = 2.2 + Math.random() * 3.4;
+        this.blinkTimer = 2.1 + Math.random() * 3.2;
       }
     } else if (this.blinkAmount > 0) {
       this.blinkAmount = Math.max(0, this.blinkAmount - dt * 11);
     }
 
-    // Mood decay
+    // Reactive mood decay & lively spontaneous idle expressions (smile -> smirk -> wink -> confused!)
     if (this.moodTimer > 0) {
       this.moodTimer -= dt;
       if (this.moodTimer <= 0) {
         this.mood = 'happy';
       }
+    } else {
+      this.idleMoodTimer -= dt;
+      if (this.idleMoodTimer <= 0) {
+        this.idleMoodIdx = (this.idleMoodIdx + 1) % IDLE_MOODS.length;
+        this.mood = IDLE_MOODS[this.idleMoodIdx];
+        this.idleMoodTimer = this.mood === 'wink' ? 1.3 : (2.6 + Math.random() * 2.2);
+      }
     }
+
+    // Subtle expressive brow/cheek shift
+    const targetTilt = this.mood === 'confused' ? 1 : this.mood === 'smirk' ? -0.75 : 0;
+    this.browTilt += (targetTilt - this.browTilt) * Math.min(1, dt * 8);
 
     // Bounce decay
     if (this.chuckleBounce > 0) {
@@ -774,32 +796,51 @@ export class SantaRenderer {
     // 1. Mouth (behind mustache, visible when laughing or shaved!)
     this._drawMouth(ctx, mouthX, mouthY, time);
 
-    // 2. Twinkling Santa Eyes with pointer-tracking pupils
-    for (const ex of [eyeLeftX, eyeRightX]) {
+    // 2. Twinkling Santa Eyes with pointer-tracking pupils & expressive per-eye shapes (wink, smirk, confused, amazed!)
+    const eyes = [
+      { ex: eyeLeftX, side: -1 },
+      { ex: eyeRightX, side: 1 },
+    ];
+    for (const { ex, side } of eyes) {
       const dx = this.lookX - ex;
       const dy = this.lookY - (eyeY + offsetY);
       const dist = Math.hypot(dx, dy) || 1;
-      const maxPull = 5.5;
-      const px = (dx / dist) * Math.min(maxPull, dist * 0.035);
-      const py = (dy / dist) * Math.min(maxPull, dist * 0.035);
+      const maxPull = 5.8;
+      // In confused mood, eyes glance slightly askew for comedic charm!
+      const px = this.mood === 'confused'
+        ? (side < 0 ? 3.5 : 4.5)
+        : (dx / dist) * Math.min(maxPull, dist * 0.036);
+      const py = this.mood === 'confused'
+        ? (side < 0 ? -3.5 : 2.0)
+        : (dy / dist) * Math.min(maxPull, dist * 0.036);
 
-      const eyeOpenH = this.mood === 'breezy'
-        ? 4
-        : this.mood === 'surprised' || this.mood === 'amazed'
-          ? 22
-          : Math.max(2, 19 * (1 - this.blinkAmount));
+      // Determine each eye's opening independently so Santa can wink, smirk-squint, or raise one curious eye!
+      let eyeOpenH = Math.max(2, 19 * (1 - this.blinkAmount));
+      if (this.mood === 'breezy') {
+        eyeOpenH = 4;
+      } else if (this.mood === 'wink' && side > 0) {
+        eyeOpenH = 3.5; // cheerful right-eye wink!
+      } else if (this.mood === 'surprised' || this.mood === 'amazed') {
+        eyeOpenH = 23;
+      } else if (this.mood === 'confused') {
+        eyeOpenH = side < 0 ? 22 : 12.5; // one wide curious eye, one narrowed skeptical eye!
+      } else if (this.mood === 'smirk') {
+        eyeOpenH = side < 0 ? 14.5 : 17.5; // cool relaxed half-lidded smirk!
+      } else if (this.mood === 'tickled') {
+        eyeOpenH = 5; // happy giggling squint!
+      }
 
       // Eye white
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(ex, eyeY, 17, eyeOpenH, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (eyeOpenH > 4.5) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, 17.5, eyeOpenH, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-      // Clip iris inside eye opening
-      if (eyeOpenH > 5) {
+        // Clip iris inside eye opening
         ctx.save();
         ctx.beginPath();
-        ctx.ellipse(ex, eyeY, 17, eyeOpenH, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex, eyeY, 17.5, eyeOpenH, 0, 0, Math.PI * 2);
         ctx.clip();
 
         // Warm twinkling blue iris
@@ -811,29 +852,48 @@ export class SantaRenderer {
         // Pupil
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.arc(ex + px, eyeY + py, 5.8, 0, Math.PI * 2);
+        ctx.arc(ex + px, eyeY + py, this.mood === 'surprised' ? 4.8 : 5.8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Starry sparkle highlight when amazed!
+        // Eye highlights (sparkling 4-point stars when amazed!)
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(ex + px - 3.8, eyeY + py - 3.8, 3.6, 0, Math.PI * 2);
-        ctx.arc(ex + px + 3.5, eyeY + py + 3.2, 1.8, 0, Math.PI * 2);
-        ctx.fill();
+        if (this.mood === 'amazed') {
+          ctx.save();
+          ctx.translate(ex + px - 2, eyeY + py - 2);
+          ctx.beginPath();
+          ctx.moveTo(0, -6.5);
+          ctx.quadraticCurveTo(0, 0, 6.5, 0);
+          ctx.quadraticCurveTo(0, 0, 0, 6.5);
+          ctx.quadraticCurveTo(0, 0, -6.5, 0);
+          ctx.quadraticCurveTo(0, 0, 0, -6.5);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(ex + px - 3.8, eyeY + py - 3.8, 3.6, 0, Math.PI * 2);
+          ctx.arc(ex + px + 3.5, eyeY + py + 3.2, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Cool upper-lid shadow for confident smirk!
+        if (this.mood === 'smirk') {
+          ctx.fillStyle = '#fbc7ad';
+          ctx.fillRect(ex - 22, eyeY - eyeOpenH - 2, 44, side < 0 ? 7 : 4);
+        }
 
         ctx.restore();
       }
 
-      // Eyelid / happy squint line
+      // Eyelid / happy squint / wink arch
       ctx.strokeStyle = '#8b4f3a';
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      if (eyeOpenH <= 5) {
-        // Happy squinting arch
-        ctx.arc(ex, eyeY + 5, 16, Math.PI * 1.15, Math.PI * 1.85);
+      if (eyeOpenH <= 5.5) {
+        // Playful smiling crescent wink / giggle squint!
+        ctx.arc(ex, eyeY + 6, 16, Math.PI * 1.15, Math.PI * 1.85);
       } else {
-        ctx.ellipse(ex, eyeY, 17, eyeOpenH, 0, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.ellipse(ex, eyeY, 17.5, eyeOpenH, 0, Math.PI * 1.05, Math.PI * 1.95);
       }
       ctx.stroke();
 
@@ -845,20 +905,45 @@ export class SantaRenderer {
       ctx.stroke();
     }
 
-    // 3. Fluffy Expressive Eyebrows
-    const browLift = (this.mood === 'surprised' || this.mood === 'amazed') ? -10
-      : this.mood === 'excited' ? -5
-      : this.mood === 'tickled' ? -4 : 0;
-
+    // 3. Independently Expressive Fluffy Eyebrows (arch, cock, furrow!)
     for (const [bx, side] of [[eyeLeftX, -1], [eyeRightX, 1]]) {
+      let lift = 0;
+      let rot = side * -0.06;
+
+      if (this.mood === 'surprised' || this.mood === 'amazed') {
+        lift = -12;
+        rot = side * 0.14;
+      } else if (this.mood === 'confused') {
+        // Classic Pixar confused brows: left brow way UP, right brow furrowed DOWN!
+        lift = side < 0 ? -13 : 4;
+        rot = side < 0 ? -0.18 : -0.24;
+      } else if (this.mood === 'smirk') {
+        // Confident raised right eyebrow, cool relaxed left brow!
+        lift = side > 0 ? -10 : 2;
+        rot = side > 0 ? 0.16 : 0.08;
+      } else if (this.mood === 'wink') {
+        lift = side < 0 ? -7 : 3;
+        rot = side < 0 ? -0.1 : 0.12;
+      } else if (this.mood === 'excited') {
+        lift = -6;
+        rot = side * 0.08;
+      } else if (this.mood === 'tickled') {
+        lift = -4 + Math.sin(time * 22) * 2;
+        rot = side * 0.16;
+      }
+
       ctx.save();
-      ctx.translate(bx, 366 + browLift);
-      ctx.rotate(side * (this.mood === 'surprised' ? 0.14 : -0.06));
+      ctx.translate(bx, 366 + lift);
+      ctx.rotate(rot);
       ctx.fillStyle = '#f8fafc';
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 27, 10.5, 0, 0, Math.PI * 2);
+      // Slightly curved expressive brow arch
+      ctx.moveTo(-26, 2);
+      ctx.quadraticCurveTo(0, -13, 26, 2);
+      ctx.quadraticCurveTo(0, 8, -26, 2);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -902,34 +987,80 @@ export class SantaRenderer {
     ctx.save();
     ctx.translate(mx, my);
 
-    if (this.mood === 'surprised' || this.mood === 'amazed') {
+    if (this.mood === 'surprised') {
       // Cute "Ooh!" circle mouth
       ctx.fillStyle = '#8b1e2b';
       ctx.beginPath();
-      ctx.ellipse(0, 4, 15, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 5, 14, 18, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#f27885';
       ctx.beginPath();
-      ctx.ellipse(0, 14, 9, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 15, 8.5, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (this.mood === 'confused') {
+      // Funny crooked squiggly "hmm?!" confused mouth!
+      ctx.strokeStyle = '#8f2230';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-20, 8);
+      ctx.bezierCurveTo(-8, 0, 4, 14, 21, 1);
+      ctx.stroke();
+    } else if (this.mood === 'smirk') {
+      // Confident cheeky side-smirk curving high up on the right!
+      ctx.fillStyle = '#991b2b';
+      ctx.beginPath();
+      ctx.moveTo(-18, 5);
+      ctx.quadraticCurveTo(6, 4, 28, -8);
+      ctx.quadraticCurveTo(22, 16, 2, 14);
+      ctx.quadraticCurveTo(-12, 13, -18, 5);
+      ctx.closePath();
+      ctx.fill();
+      // Cheeky white tooth glint on smirk corner
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(4, 3);
+      ctx.quadraticCurveTo(16, 0, 24, -5);
+      ctx.lineTo(20, 4);
+      ctx.quadraticCurveTo(12, 7, 4, 3);
+      ctx.closePath();
+      ctx.fill();
+    } else if (this.mood === 'wink') {
+      // Playful beaming cheeky grin
+      ctx.fillStyle = '#991b2b';
+      ctx.beginPath();
+      ctx.moveTo(-24, -1);
+      ctx.quadraticCurveTo(0, 3, 27, -4);
+      ctx.quadraticCurveTo(22, 22, 0, 22);
+      ctx.quadraticCurveTo(-20, 20, -24, -1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(-16, -1, 32, 6, 3);
+      ctx.fill();
+      ctx.fillStyle = '#f57e8a';
+      ctx.beginPath();
+      ctx.ellipse(2, 16, 11, 5.5, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (this.mood === 'tickled') {
       // Wavy giggly grin
       const wiggle = Math.sin(time * 24) * 2.5;
       ctx.fillStyle = '#991b2b';
       ctx.beginPath();
-      ctx.ellipse(0, 3 + wiggle * 0.4, 24, 13, 0, 0, Math.PI);
+      ctx.ellipse(0, 4 + wiggle * 0.4, 25, 14, 0, 0, Math.PI);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-16, 2, 32, 5);
-    } else if (this.mood === 'excited' || this.mood === 'breezy') {
+      ctx.fillRect(-17, 3, 34, 5.5);
+    } else if (this.mood === 'excited' || this.mood === 'breezy' || this.mood === 'amazed') {
       // Big joyful Ho-Ho-Ho laugh!
       ctx.fillStyle = '#8f1d2c';
       ctx.beginPath();
-      ctx.moveTo(-30, -4);
-      ctx.quadraticCurveTo(0, -10, 30, -4);
+      ctx.moveTo(-30, -3);
+      ctx.quadraticCurveTo(0, -9, 30, -3);
       ctx.quadraticCurveTo(26, 26, 0, 26);
-      ctx.quadraticCurveTo(-26, 26, -30, -4);
+      ctx.quadraticCurveTo(-26, 26, -30, -3);
       ctx.closePath();
       ctx.fill();
 
@@ -942,22 +1073,22 @@ export class SantaRenderer {
       // Upper teeth
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.roundRect(-21, -4, 42, 8, 4);
+      ctx.roundRect(-21, -3, 42, 8, 4);
       ctx.fill();
     } else {
       // Warm cheerful Santa smile
       ctx.fillStyle = '#9b2232';
       ctx.beginPath();
-      ctx.moveTo(-24, -2);
-      ctx.quadraticCurveTo(0, 2, 24, -2);
-      ctx.quadraticCurveTo(18, 20, 0, 20);
-      ctx.quadraticCurveTo(-18, 20, -24, -2);
+      ctx.moveTo(-24, -1);
+      ctx.quadraticCurveTo(0, 3, 24, -1);
+      ctx.quadraticCurveTo(18, 21, 0, 21);
+      ctx.quadraticCurveTo(-18, 21, -24, -1);
       ctx.closePath();
       ctx.fill();
 
       ctx.fillStyle = '#f57e8a';
       ctx.beginPath();
-      ctx.ellipse(0, 14, 10, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 15, 10, 5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 

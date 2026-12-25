@@ -1,7 +1,7 @@
 // Santa's North Pole Salon — Main Interactive Game Controller
 
 import { SoundEngine } from './sound.js';
-import { SantaRenderer, SCENES } from './santa.js';
+import { SantaRenderer, SANTA_GEO, SCENES } from './santa.js';
 import { HAIR_STYLES, BEARD_STYLES, DEFAULT_WHITE } from './presets.js';
 import { HairEngine, hexToRgb, hslToRgb } from './hairEngine.js';
 import {
@@ -630,6 +630,16 @@ class SantaSalonApp {
 
       const offsetY = this.santa.getIdleOffsetY(this.elapsed);
 
+      // Cute interactive cherry-nose boop! (unless placing a sticker directly on his nose)
+      const distNose = Math.hypot(pt.x - SANTA_GEO.noseX, (pt.y - offsetY) - SANTA_GEO.noseY);
+      if (distNose < 28 && this.activeTool !== 'accessory' && this.activeTool !== 'eraser') {
+        this.santa.triggerReaction('boop', true);
+        this.sound.playPop(1.45);
+        for (let i = 0; i < 8; i++) {
+          this.hair.spawnSparkle(pt.x + (Math.random() - 0.5) * 40, pt.y + (Math.random() - 0.5) * 40, [255, 130, 145]);
+        }
+      }
+
       if (this.activeTool === 'accessory') {
         // Either grab an existing sticker/wearable to move it, or place the selected sticker!
         const hit = this.accessories.hitTestItem(pt.x, pt.y, offsetY);
@@ -674,6 +684,16 @@ class SantaSalonApp {
       e.preventDefault();
 
       const offsetY = this.santa.getIdleOffsetY(this.elapsed);
+
+      // Cute interactive cherry-nose boop! (unless placing a sticker directly on his nose)
+      const distNose = Math.hypot(pt.x - SANTA_GEO.noseX, (pt.y - offsetY) - SANTA_GEO.noseY);
+      if (distNose < 28 && this.activeTool !== 'accessory' && this.activeTool !== 'eraser') {
+        this.santa.triggerReaction('boop', true);
+        this.sound.playPop(1.45);
+        for (let i = 0; i < 8; i++) {
+          this.hair.spawnSparkle(pt.x + (Math.random() - 0.5) * 40, pt.y + (Math.random() - 0.5) * 40, [255, 130, 145]);
+        }
+      }
 
       if (this.activeTool === 'accessory') {
         if (this.pointer.draggingItem) {

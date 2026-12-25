@@ -201,16 +201,17 @@ export class HairEngine {
     }
   }
 
-  // Quick-action: grow hair or beard smoothly
+  // Quick-action: grow hair or beard smoothly — flops naturally downward & gets bushier as it grows!
   growZone(zone, amount = 50) {
     for (const s of this.strands) {
       if (zone !== 'all' && s.zone !== zone) continue;
       const wasZero = s.len < 2;
-      const boost = s.layer === 'mustache' ? amount * 0.45 : amount;
+      const boost = s.layer === 'mustache' ? amount * 0.42 : amount;
       s.len = Math.min(s.maxLen, s.len + boost * (0.78 + Math.random() * 0.42));
       s.cutBluntness = Math.max(0, s.cutBluntness - 0.5);
+      // Make growing hair bushier & fuller, and let longer locks flop gracefully downward under gravity!
+      this._applyBushyGrowthFlop(s, 0.24);
       if (wasZero) {
-        // Unfurl smoothly along natural rest curve
         this._resetNodesToRest(s);
       } else {
         this._enforceChainLengths(s);
@@ -219,6 +220,36 @@ export class HairEngine {
     const cy = zone === 'hair' ? 290 : 570;
     for (let i = 0; i < 22; i++) {
       this.spawnSparkle(450 + (Math.random() - 0.5) * 280, cy + (Math.random() - 0.5) * 140, [74, 222, 128]);
+    }
+  }
+
+  // As hair grows longer via Magic Grow, widen it softly (bushier!) and bend outer segments downward so it flops naturally instead of sticking out horizontally!
+  _applyBushyGrowthFlop(s, droopStrength = 0.08) {
+    const baseW = s.baseWidth || s.width;
+    const growthRatio = clamp((s.len - 50) / 170, 0, 1);
+    // Swells bushier up to ~1.45x base width as hair grows lush and long!
+    s.width = lerp(baseW, Math.min(34, baseW * 1.48), growthRatio);
+
+    if (s.len > 62) {
+      const side = s.ax < 450 ? -1 : 1;
+      for (let k = 0; k < SEGMENTS; k++) {
+        // Keep root (k=0) slightly lofty/bushy outward, then bend mid & outer segments downward into a cascading flop!
+        const frac = k / (SEGMENTS - 1);
+        const targetX = side * lerp(0.55, 0.16, frac);
+        const targetY = lerp(0.35, 0.98, frac);
+        const tLen = Math.hypot(targetX, targetY) || 1;
+        const blend = droopStrength * (0.25 + frac * 0.85) * (0.35 + growthRatio * 0.65);
+
+        const rd = s.restDirs[k];
+        rd.x = lerp(rd.x, targetX / tLen, blend);
+        rd.y = lerp(rd.y, targetY / tLen, blend);
+        const nLen = Math.hypot(rd.x, rd.y) || 1;
+        rd.x /= nLen;
+        rd.y /= nLen;
+      }
+      // Make longer grown hair slightly softer & heavier so it drapes naturally
+      s.gravity = Math.max(s.gravity, 0.34 + growthRatio * 0.38);
+      s.stiffness = Math.min(s.stiffness, 0.36 - growthRatio * 0.12);
     }
   }
 
@@ -376,9 +407,10 @@ export class HairEngine {
         const tipHit = (tip.x - x) ** 2 + (tip.y - localY) ** 2 < r2 * 1.15;
         if ((rootHit || tipHit) && s.len < s.maxLen) {
           const wasZero = s.len < 2;
-          const step = s.layer === 'mustache' ? 5.2 : 8.4;
+          const step = s.layer === 'mustache' ? 4.8 : 8.6;
           s.len = Math.min(s.maxLen, s.len + step * (0.72 + Math.random() * 0.55));
           s.cutBluntness = Math.max(0, s.cutBluntness - 0.08);
+          this._applyBushyGrowthFlop(s, 0.09);
           if (wasZero) {
             this._resetNodesToRest(s);
           } else {
@@ -529,8 +561,11 @@ export class HairEngine {
         continue;
       }
 
-      // 1. Apply rest-curve spring + natural gravity + subtle breeze to nodes 1..SEGMENTS
+      // 1. Apply rest-curve spring + length-weighted gravity + subtle breeze to nodes 1..SEGMENTS
       const breeze = Math.sin(time * 1.7 + s.ax * 0.012 + s.ay * 0.008) * 14;
+      const longWeight = clamp((s.len - 68) / 145, 0, 1); // longer hair flops smoothly under its own weight!
+      const effGravity = s.gravity + longWeight * 0.52;
+      const effStiff = Math.max(0.14, s.stiffness * (1 - longWeight * 0.42));
       let restX = s.ax;
       let restY = s.ay;
 
@@ -541,10 +576,10 @@ export class HairEngine {
 
         const n = s.nodes[i];
         const frac = i / SEGMENTS;
-        // Spring toward sculpted style silhouette (stronger near roots, softer & bouncier at tips!)
-        const kSpring = (18 + s.stiffness * 52) * (1.15 - frac * 0.45);
+        // Spring toward sculpted style silhouette (stronger near roots, softer & droopier at long tips!)
+        const kSpring = (16 + effStiff * 50) * (1.18 - frac * 0.55);
         const axForce = (restX - n.x) * kSpring + breeze * frac;
-        const ayForce = (restY - n.y) * kSpring + s.gravity * 95 * frac;
+        const ayForce = (restY - n.y) * kSpring + effGravity * (115 + longWeight * 165) * frac;
 
         n.vx = (n.vx + axForce * dt) * damp;
         n.vy = (n.vy + ayForce * dt) * damp;
@@ -606,13 +641,23 @@ export class HairEngine {
     ctx.save();
     ctx.translate(0, offsetY);
 
+    // Pass A0: Dense velvety buzz-shadow under-layer for trimmed stubble so buzzed hair is lush & even (never sparse!)
+    for (const s of this.strands) {
+      if (s.layer !== layerName || s.len <= 1.5 || s.len > 18) continue;
+      const stubTint = shadeRgb(s.colors[0], 0.88);
+      ctx.fillStyle = rgbStr(stubTint, 0.32);
+      ctx.beginPath();
+      ctx.arc(s.ax, s.ay, Math.max(11, s.width * 0.68), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Pass A: Plush fluffy under-cushion along the upper-mid body of base locks
     // Creates cozy, full, cloud-soft volume with zero thin/stringy gaps!
     for (const s of this.strands) {
       if (s.layer !== layerName || s.len <= 18) continue;
-      if (s.width < 13) continue; // base volume locks only
+      if (s.width < 13 && s.layer !== 'mustache') continue; // base volume locks & fluffy mustache
       const baseCol = shadeRgb(s.colors[1], s.depthShade * 0.96);
-      ctx.fillStyle = rgbStr(baseCol, 0.78);
+      ctx.fillStyle = rgbStr(baseCol, s.layer === 'mustache' ? 0.86 : 0.78);
 
       // Soft overlapping puffs along root -> mid-upper body (scales smoothly with current cut length!)
       const n0 = s.nodes[0];
@@ -621,28 +666,41 @@ export class HairEngine {
       ctx.beginPath();
       ctx.arc(n0.x, n0.y, s.width * 0.78, 0, Math.PI * 2);
       ctx.arc(n1.x, n1.y, s.width * 0.74, 0, Math.PI * 2);
-      if (s.len > 42) {
+      if (s.len > 36) {
         ctx.arc(n2.x, n2.y, s.width * 0.62, 0, Math.PI * 2);
       }
       ctx.fill();
     }
 
-    // Pass B: Individual Lush Tapered Hair Locks (full body, soft pointed tips, silky sheen!)
+    // Pass B: Individual Lush Tapered Hair Locks (or dense multi-bristle stubble clusters!)
     for (const s of this.strands) {
       if (s.layer !== layerName || s.len <= 1.5) continue;
 
-      // 1. Short Trimmed Stubble (crisp fine hair ticks)
-      if (s.len <= 16) {
-        const n0 = s.nodes[0];
-        const nEnd = s.nodes[SEGMENTS];
-        const stubCol = shadeRgb(s.colors[0], 0.82);
-        ctx.strokeStyle = rgbStr(stubCol, 0.85);
-        ctx.lineWidth = Math.max(2.4, s.width * 0.18);
+      // 1. Dense Barbershop Buzz Stubble (tight deterministic cluster of 6 fuzzy bristles per follicle!)
+      if (s.len <= 18) {
+        const rd = s.restDirs[0];
+        const baseAng = Math.atan2(rd.y, rd.x);
+        const bristleLen = clamp(s.len * 0.58, 4.5, 9.5);
+        const spread = Math.max(9, s.width * 0.56);
+        const stubCol = shadeRgb(s.colors[0], 0.80);
+        const stubHi = shadeRgb(s.colors[0], 0.94);
+
         ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(n0.x, n0.y);
-        ctx.lineTo(nEnd.x, nEnd.y);
-        ctx.stroke();
+        ctx.lineWidth = 2.6;
+        // 6 deterministically placed bristles around the follicle root
+        for (let b = 0; b < 6; b++) {
+          const seed = s.ax * 13.7 + s.ay * 7.3 + b * 29.1;
+          const ox = Math.sin(seed) * spread;
+          const oy = Math.cos(seed * 1.37) * spread;
+          const ang = baseAng + Math.sin(seed * 2.1) * 0.45;
+          const bx = s.ax + ox;
+          const by = s.ay + oy;
+          ctx.strokeStyle = b % 2 === 0 ? rgbStr(stubCol, 0.88) : rgbStr(stubHi, 0.82);
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(ang) * bristleLen, by + Math.sin(ang) * bristleLen);
+          ctx.stroke();
+        }
         continue;
       }
 
@@ -698,12 +756,14 @@ export class HairEngine {
         const my = (ly[i] + ly[i + 1]) * 0.5 + oy;
         ctx.quadraticCurveTo(lx[i] + ox, ly[i] + oy, mx, my);
       }
-      // Soft tapered tip point
+      // Soft rounded tip for fluffy mustache locks vs silky tapered tip for hair/beard!
       const tip = nodes[count - 1];
-      ctx.lineTo(tip.x + ox, tip.y + oy);
-
-      // Return along right edge
-      ctx.lineTo(rx[count - 1] + ox, ry[count - 1] + oy);
+      if (s.layer === 'mustache' && s.taper >= 0.18) {
+        ctx.quadraticCurveTo(tip.x + ox, tip.y + oy, rx[count - 1] + ox, ry[count - 1] + oy);
+      } else {
+        ctx.lineTo(tip.x + ox, tip.y + oy);
+        ctx.lineTo(rx[count - 1] + ox, ry[count - 1] + oy);
+      }
       for (let i = count - 2; i >= 1; i--) {
         const mx = (rx[i] + rx[i - 1]) * 0.5 + ox;
         const my = (ry[i] + ry[i - 1]) * 0.5 + oy;
