@@ -533,7 +533,7 @@ export class HairEngine {
   }
 
   spawnSparkle(x, y, color = [250, 204, 21]) {
-    if (this.particles.length > 180) this.particles.shift();
+    if (this.particles.length > 260) this.particles.shift();
     this.particles.push({
       kind: 'sparkle',
       x,
@@ -548,9 +548,82 @@ export class HairEngine {
     });
   }
 
-  // Smooth multi-segment chain simulation (natural drape, gentle ambient breeze, crisp bounce-back!)
-  update(dt, time) {
-    const damp = Math.pow(0.06, dt); // smooth silky damping
+  // Huge joyful confetti & star explosion for Surprise Santa!
+  spawnConfettiBurst(cx = 450, cy = 410, count = 72) {
+    const palette = [
+      [239, 68, 68],
+      [250, 204, 21],
+      [34, 197, 94],
+      [56, 189, 248],
+      [236, 72, 153],
+      [168, 85, 247],
+      [255, 255, 255],
+    ];
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 160 + Math.random() * 340;
+      const col = palette[i % palette.length];
+      if (i % 4 === 0) {
+        this.particles.push({
+          kind: 'sparkle',
+          x: cx + (Math.random() - 0.5) * 80,
+          y: cy + (Math.random() - 0.5) * 80,
+          vx: Math.cos(ang) * spd * 0.75,
+          vy: Math.sin(ang) * spd * 0.75 - 120,
+          r: 8 + Math.random() * 9,
+          color: [250, 204, 21],
+          life: 1.0 + Math.random() * 0.5,
+          maxLife: 1.5,
+          rot: Math.random() * Math.PI,
+        });
+      } else {
+        this.particles.push({
+          kind: 'confetti',
+          x: cx + (Math.random() - 0.5) * 70,
+          y: cy + (Math.random() - 0.5) * 70,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 180,
+          w: 9 + Math.random() * 9,
+          h: 6 + Math.random() * 6,
+          color: col,
+          life: 1.3 + Math.random() * 0.85,
+          maxLife: 2.15,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 14,
+        });
+      }
+    }
+  }
+
+  // Smooth multi-segment chain simulation with live scene physics (Blizzard wind, Space zero-G, Disco bounce!)
+  update(dt, time, sceneId = 'salon') {
+    const damp = Math.pow(sceneId === 'space' ? 0.14 : 0.06, dt);
+
+    // Scene environmental forces
+    let sceneWindX = 0;
+    let sceneWindY = 0;
+    let gravMul = 1;
+    let stiffMul = 1;
+
+    if (sceneId === 'blizzard') {
+      // Fierce gusting Arctic gale whipping Santa's hair and beard sideways!
+      sceneWindX = 270 + Math.sin(time * 4.1) * 115 + Math.cos(time * 7.3) * 45;
+      sceneWindY = -30 + Math.sin(time * 5.8) * 38;
+      stiffMul = 0.62;
+    } else if (sceneId === 'space') {
+      // Weightless zero gravity — hair & beard gently billow upward and outward!
+      gravMul = -0.35;
+      stiffMul = 0.45;
+      sceneWindY = -55 + Math.sin(time * 2.1) * 28;
+    } else if (sceneId === 'disco') {
+      // Funky disco beat bounce!
+      sceneWindX = Math.cos(time * 5.6) * 58;
+      sceneWindY = Math.sin(time * 11.2) * 72;
+    } else if (sceneId === 'beach') {
+      // Warm gentle tropical island breeze
+      sceneWindX = 62 + Math.sin(time * 2.2) * 26;
+      sceneWindY = -12 + Math.cos(time * 3.0) * 12;
+    }
 
     for (const s of this.strands) {
       if (s.len <= 1.5) continue;
@@ -564,11 +637,12 @@ export class HairEngine {
         continue;
       }
 
-      // 1. Apply rest-curve spring + length-weighted gravity + subtle breeze to nodes 1..SEGMENTS
+      // 1. Apply rest-curve spring + length-weighted gravity + scene environment wind/zero-G!
       const breeze = Math.sin(time * 1.7 + s.ax * 0.012 + s.ay * 0.008) * 14;
-      const longWeight = clamp((s.len - 68) / 145, 0, 1); // longer hair flops smoothly under its own weight!
-      const effGravity = s.gravity + longWeight * 0.52;
-      const effStiff = Math.max(0.14, s.stiffness * (1 - longWeight * 0.42));
+      const longWeight = clamp((s.len - 68) / 145, 0, 1);
+      const effGravity = (s.gravity + longWeight * 0.52) * gravMul;
+      const effStiff = Math.max(0.10, s.stiffness * (1 - longWeight * 0.42) * stiffMul);
+      const spaceOutX = sceneId === 'space' ? (s.ax < 450 ? -36 : 36) : 0;
       let restX = s.ax;
       let restY = s.ay;
 
@@ -579,10 +653,9 @@ export class HairEngine {
 
         const n = s.nodes[i];
         const frac = i / SEGMENTS;
-        // Spring toward sculpted style silhouette (stronger near roots, softer & droopier at long tips!)
         const kSpring = (16 + effStiff * 50) * (1.18 - frac * 0.55);
-        const axForce = (restX - n.x) * kSpring + breeze * frac;
-        const ayForce = (restY - n.y) * kSpring + effGravity * (115 + longWeight * 165) * frac;
+        const axForce = (restX - n.x) * kSpring + (breeze + sceneWindX + spaceOutX) * frac;
+        const ayForce = (restY - n.y) * kSpring + (effGravity * (115 + longWeight * 165) + sceneWindY) * frac;
 
         n.vx = (n.vx + axForce * dt) * damp;
         n.vy = (n.vy + ayForce * dt) * damp;
@@ -628,9 +701,14 @@ export class HairEngine {
       if (b.life <= 0) this.bubbles.splice(i, 1);
     }
 
-    // Update mist, sparkles, wind streaks
+    // Update mist, sparkles, confetti, wind streaks
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
+      if (p.kind === 'confetti') {
+        p.vy += 380 * dt;
+        p.vx *= 0.985;
+        p.rot += p.vRot * dt;
+      }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.life -= dt;
@@ -899,6 +977,13 @@ export class HairEngine {
         ctx.quadraticCurveTo(0, 0, -r, 0);
         ctx.quadraticCurveTo(0, 0, 0, -r);
         ctx.fill();
+      } else if (p.kind === 'confetti') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = clamp(alpha * 1.4, 0, 1);
+        ctx.fillStyle = rgbStr(p.color);
+        const flip = Math.cos(p.rot * 1.7);
+        ctx.fillRect(-p.w * 0.5, -p.h * 0.5 * flip, p.w, Math.max(2, Math.abs(p.h * flip)));
       } else if (p.kind === 'wind') {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.angle);

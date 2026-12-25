@@ -352,6 +352,15 @@ class SantaSalonApp {
     document.getElementById('btn-surprise').addEventListener('click', () => {
       this._surpriseSanta();
     });
+    const topSurpriseBtn = document.getElementById('btn-surprise-top');
+    if (topSurpriseBtn) {
+      topSurpriseBtn.addEventListener('click', () => {
+        topSurpriseBtn.classList.remove('spinning');
+        void topSurpriseBtn.offsetWidth;
+        topSurpriseBtn.classList.add('spinning');
+        this._surpriseSanta();
+      });
+    }
 
     const snowBtn = document.getElementById('btn-snow-toggle');
     snowBtn.addEventListener('click', () => {
@@ -514,8 +523,7 @@ class SantaSalonApp {
     this._syncUIState();
   }
 
-  _surpriseSanta() {
-    this._pushUndo();
+  _applyRandomLook() {
     const randPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const hairStyle = randPick(HAIR_STYLES);
     const beardStyle = randPick(BEARD_STYLES.filter((b) => b.id !== 'shaven'));
@@ -524,7 +532,7 @@ class SantaSalonApp {
     this.hair.setBeardStyle(beardStyle.id, false);
 
     // Fun festive color or rainbow!
-    const useRainbow = Math.random() < 0.3;
+    const useRainbow = Math.random() < 0.34;
     if (useRainbow) {
       this.hair.dyeZone('all', 'rainbow');
     } else {
@@ -540,18 +548,46 @@ class SantaSalonApp {
     if (Math.random() < 0.8) this.accessories.toggleWearable(randPick(WEARABLE_FACE.filter((f) => f.slot === 'glasses')).id);
     if (Math.random() < 0.65) this.accessories.toggleWearable(randPick(WEARABLE_FACE.filter((f) => f.slot === 'neck')).id);
 
-    const ornamentPool = ['bauble-red', 'bauble-gold', 'bauble-blue', 'snowflake', 'star', 'light-bulb', 'candy-cane'];
+    const ornamentPool = ['bauble-red', 'bauble-gold', 'bauble-blue', 'snowflake', 'star', 'light-bulb', 'candy-cane', 'heart'];
     for (let i = 0; i < 4; i++) {
       this.accessories.addSticker(
         randPick(ornamentPool),
-        360 + Math.random() * 180,
-        545 + Math.random() * 130
+        355 + Math.random() * 190,
+        545 + Math.random() * 135
       );
     }
+  }
 
-    this.santa.triggerReaction('accessory', true);
-    this.sound.playFestiveChime();
-    this._syncUIState();
+  _surpriseSanta() {
+    if (this._surpriseTimers) {
+      this._surpriseTimers.forEach((id) => clearTimeout(id));
+    }
+    this._pushUndo();
+    this._surpriseTimers = [];
+
+    // Playful 3-step rapid slot-machine makeover shuffle followed by a grand confetti reveal!
+    const shuffleSteps = [0, 110, 220];
+    shuffleSteps.forEach((delay, idx) => {
+      const tid = setTimeout(() => {
+        this._applyRandomLook();
+        this.sound.playPop(1.0 + idx * 0.18);
+        for (let i = 0; i < 10; i++) {
+          this.hair.spawnSparkle(450 + (Math.random() - 0.5) * 320, 420 + (Math.random() - 0.5) * 320);
+        }
+        this._syncUIState();
+      }, delay);
+      this._surpriseTimers.push(tid);
+    });
+
+    // Grand reveal at 340ms: big Ta-Da leap, huge confetti explosion, triumphant fanfare!
+    const revealId = setTimeout(() => {
+      this._applyRandomLook();
+      this.santa.triggerSurpriseCelebrate();
+      this.hair.spawnConfettiBurst(450, 390, 76);
+      this.sound.playSurpriseFanfare();
+      this._syncUIState();
+    }, 340);
+    this._surpriseTimers.push(revealId);
   }
 
   // ==================== CANVAS RESIZING & POINTER MAPPING ====================
@@ -856,30 +892,39 @@ class SantaSalonApp {
   // ==================== RENDERING & ANIMATION LOOP ====================
 
   _renderSceneToContext(ctx, time, includeCursor = true) {
-    const offsetY = this.santa.getIdleOffsetY(time);
+    const pose = this.santa.getCharacterPose(time);
 
     // Layer 0: Festive North Pole Scene Backdrop
     this.santa.drawBackdrop(ctx, time);
 
-    // Layer 1: Back Hair (behind ears & velvet suit!)
-    this.hair.drawLayer(ctx, 'back', offsetY);
+    // Animated Santa Character Group (dances in Disco, shivers in Blizzard, floats in Space, leaps on Surprise!)
+    ctx.save();
+    ctx.translate(450 + pose.dx, 480 + pose.dy);
+    ctx.rotate(pose.rot);
+    ctx.scale(pose.scale, pose.scale);
+    ctx.translate(-450, -480);
+
+    // Layer 1: Back Hair
+    this.hair.drawLayer(ctx, 'back', 0);
 
     // Layer 2: Santa's Red Velvet Coat, Fur Collar, Neck, Ears, Rosy Head
-    this.santa.drawBodyAndHeadBase(ctx, offsetY);
+    this.santa.drawBodyAndHeadBase(ctx, 0);
 
     // Layer 3: Expressive Animated Eyes, Eyebrows & Mouth
-    this.santa.drawFacialFeatures(ctx, offsetY, time);
+    this.santa.drawFacialFeatures(ctx, 0, time);
 
     // Layer 4: Front Beard Strands, Mustache Strands, Cherry Nose & Scalp Hair Strands
-    this.hair.drawLayer(ctx, 'beard', offsetY);
-    this.hair.drawLayer(ctx, 'mustache', offsetY);
-    this.santa.drawCherryNose(ctx, offsetY);
-    this.hair.drawLayer(ctx, 'hair', offsetY);
+    this.hair.drawLayer(ctx, 'beard', 0);
+    this.hair.drawLayer(ctx, 'mustache', 0);
+    this.santa.drawCherryNose(ctx, 0);
+    this.hair.drawLayer(ctx, 'hair', 0);
 
     // Layer 5: Wearables (Hats, Glasses, Scarf/Bowtie) & Free-Placed Ornaments/Stickers
-    this.accessories.draw(ctx, offsetY, time);
+    this.accessories.draw(ctx, 0, time);
+    ctx.restore();
 
-    // Layer 6: Active FX (Falling Hair Clippings, Shaving Foam Bubbles, Sparkles, Paint Mist, Wind)
+    // Layer 6: Foreground Scene Atmosphere (Blizzard Snow Gusts, Disco Sparkles) & Active FX (Confetti, Bubbles, Clippings)
+    this.santa.drawForegroundAtmosphere(ctx, time);
     this.hair.drawEffects(ctx);
 
     // Layer 7: Cute Speech Bubble
@@ -1108,9 +1153,9 @@ class SantaSalonApp {
     this.lastFrame = now;
     this.elapsed += dt;
 
-    // Update simulations
+    // Update simulations (pass active sceneId so Blizzard whips hair, Space floats hair in zero-G, Disco bounces hair!)
     this.santa.update(dt, this.elapsed);
-    this.hair.update(dt, this.elapsed);
+    this.hair.update(dt, this.elapsed, this.santa.sceneId);
     this.accessories.update(dt);
 
     // Render full stage
@@ -1135,15 +1180,24 @@ class SantaSalonApp {
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
 
-    const idleY = this.santa.getIdleOffsetY(this.elapsed);
-    this.hair.drawLayer(ctx, 'back', idleY);
-    this.santa.drawBodyAndHeadBase(ctx, idleY);
-    this.santa.drawFacialFeatures(ctx, idleY, this.elapsed);
-    this.hair.drawLayer(ctx, 'beard', idleY);
-    this.hair.drawLayer(ctx, 'mustache', idleY);
-    this.santa.drawCherryNose(ctx, idleY);
-    this.hair.drawLayer(ctx, 'hair', idleY);
-    this.accessories.draw(ctx, idleY, this.elapsed);
+    const pose = this.santa.getCharacterPose(this.elapsed);
+    ctx.save();
+    ctx.translate(450 + pose.dx, 480 + pose.dy);
+    ctx.rotate(pose.rot);
+    ctx.scale(pose.scale, pose.scale);
+    ctx.translate(-450, -480);
+
+    this.hair.drawLayer(ctx, 'back', 0);
+    this.santa.drawBodyAndHeadBase(ctx, 0);
+    this.santa.drawFacialFeatures(ctx, 0, this.elapsed);
+    this.hair.drawLayer(ctx, 'beard', 0);
+    this.hair.drawLayer(ctx, 'mustache', 0);
+    this.santa.drawCherryNose(ctx, 0);
+    this.hair.drawLayer(ctx, 'hair', 0);
+    this.accessories.draw(ctx, 0, this.elapsed);
+    ctx.restore();
+
+    this.santa.drawForegroundAtmosphere(ctx, this.elapsed);
     this.hair.drawEffects(ctx);
     this.santa.drawSpeechBubble(ctx);
 

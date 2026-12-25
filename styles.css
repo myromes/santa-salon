@@ -186,6 +186,28 @@
     border: 2px solid #f7cb5e;
   }
 
+  .pill-surprise {
+    background: linear-gradient(135deg, #a855f7 0%, #ec4899 55%, #f59e0b 100%);
+    color: #ffffff;
+    border: 2px solid #f5d0fe;
+    box-shadow: 0 4px 0 #7e22ce, 0 0 14px rgba(236, 72, 153, 0.32);
+  }
+
+  .pill-surprise:hover {
+    filter: brightness(1.06);
+  }
+
+  .pill-surprise.spinning .icon {
+    display: inline-block;
+    animation: diceSpin 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes diceSpin {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(200deg) scale(1.35); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+
   .pill-icon-only {
     width: 42px;
     padding: 0;
@@ -853,7 +875,7 @@
     }
 
     .top-actions {
-      gap: 5px;
+      gap: 4px;
     }
 
     .action-pill .label {
@@ -862,19 +884,20 @@
 
     .pill-camera .label {
       display: inline;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
 
     .action-pill {
-      min-height: 36px;
-      padding: 0 9px;
-      font-size: 0.92rem;
+      min-height: 35px;
+      padding: 0 8px;
+      font-size: 0.9rem;
     }
 
     .pill-secondary,
     .pill-warm,
+    .pill-surprise,
     .pill-icon-only {
-      width: 36px;
+      width: 35px;
       padding: 0;
     }
 

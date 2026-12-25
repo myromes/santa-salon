@@ -283,6 +283,27 @@ export class SoundEngine {
     });
   }
 
+  // Triumphant party fanfare for Surprise Santa reveal!
+  playSurpriseFanfare() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = i >= 4 ? 'triangle' : 'sine';
+      const start = t + i * 0.048;
+      osc.frequency.setValueAtTime(freq, start);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(0.1, start + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.45);
+    });
+  }
+
   // Camera shutter + festive sleigh bells jingle!
   playSelfieShutter() {
     const ctx = this.ensureContext();

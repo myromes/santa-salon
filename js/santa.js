@@ -19,10 +19,13 @@ export const SANTA_GEO = {
 
 export const SCENES = [
   { id: 'salon', name: 'North Pole Salon', emoji: '💈' },
-  { id: 'starry', name: 'Christmas Eve', emoji: '🌌' },
+  { id: 'blizzard', name: 'Arctic Blizzard', emoji: '🌨️' },
+  { id: 'disco', name: 'Holiday Disco', emoji: '🪩' },
+  { id: 'space', name: 'Outer Space', emoji: '🚀' },
+  { id: 'beach', name: 'Sunny Beach', emoji: '🏖️' },
   { id: 'fireplace', name: 'Cozy Hearth', emoji: '🔥' },
   { id: 'gingerbread', name: 'Candy Lane', emoji: '🍬' },
-  { id: 'disco', name: 'Holiday Disco', emoji: '🪩' },
+  { id: 'starry', name: 'Christmas Eve', emoji: '🌌' },
   { id: 'aurora', name: 'Northern Lights', emoji: '✨' },
 ];
 
@@ -35,6 +38,11 @@ const REACTION_LINES = {
   dryer: ['Woooosh!', 'So breezy!', 'Windy North Pole!'],
   accessory: ['Snazzy!', 'Looking cool!', 'Deck the beard!'],
   boop: ['Boop! Ho Ho!', 'Hehe, my nose!', 'Rudolph? Is that you?'],
+  surprise: ['TA-DA!! Ho Ho!', 'Whoa, new me!', 'Ready to party!', 'Fashion icon Santa!'],
+  scene_blizzard: ['Brrrr! So windy!', 'Hold onto my beard!'],
+  scene_disco: ['Boogie time! Ho Ho!', 'Groovy Santa!'],
+  scene_space: ['Zero gravity beard!!', 'To the North Star!'],
+  scene_beach: ['Christmas in July!', 'Pass the cocoa!'],
   reset: ['Classic Santa is back!', 'Ho Ho Ho!'],
 };
 
@@ -53,9 +61,20 @@ export class SantaRenderer {
     this.blinkTimer = 2.4;
     this.blinkAmount = 0; // 0 = open, 1 = closed
     this.chuckleBounce = 0;
+    this.surpriseAnim = 0; // 1 -> 0 celebratory leap & wobble on Surprise!
     this.browTilt = 0; // smoothly interpolated personality lean
     this.lookX = 450;
     this.lookY = 420;
+
+    // Blizzard wind gusts
+    this.blizzardFlakes = Array.from({ length: 110 }, () => ({
+      x: Math.random() * 960,
+      y: Math.random() * 900,
+      r: 2 + Math.random() * 5.2,
+      vx: 340 + Math.random() * 320,
+      vy: 70 + Math.random() * 110,
+      alpha: 0.45 + Math.random() * 0.52,
+    }));
 
     // Floating speech bubble
     this.speechText = '';
@@ -84,6 +103,21 @@ export class SantaRenderer {
 
   setScene(sceneId) {
     this.sceneId = sceneId;
+    if (sceneId === 'blizzard') {
+      this.triggerReaction('scene_blizzard', true);
+    } else if (sceneId === 'disco') {
+      this.triggerReaction('scene_disco', true);
+    } else if (sceneId === 'space') {
+      this.triggerReaction('scene_space', true);
+    } else if (sceneId === 'beach') {
+      this.triggerReaction('scene_beach', true);
+    }
+  }
+
+  triggerSurpriseCelebrate() {
+    this.surpriseAnim = 1;
+    this.chuckleBounce = 1;
+    this.triggerReaction('surprise', true);
   }
 
   setLookTarget(x, y) {
@@ -102,6 +136,11 @@ export class SantaRenderer {
       dryer: ['breezy'],
       accessory: ['smirk', 'wink', 'excited'],
       boop: ['wink', 'tickled', 'surprised'],
+      surprise: ['excited', 'wink', 'amazed'],
+      scene_blizzard: ['breezy', 'surprised'],
+      scene_disco: ['excited', 'smirk', 'wink'],
+      scene_space: ['amazed', 'surprised'],
+      scene_beach: ['smirk', 'wink', 'happy'],
       reset: ['happy', 'wink'],
     };
     const pool = moodChoices[kind] || ['happy'];
@@ -155,14 +194,39 @@ export class SantaRenderer {
     const targetTilt = this.mood === 'confused' ? 1 : this.mood === 'smirk' ? -0.75 : 0;
     this.browTilt += (targetTilt - this.browTilt) * Math.min(1, dt * 8);
 
-    // Bounce decay
+    // Bounce & surprise celebration decay
     if (this.chuckleBounce > 0) {
       this.chuckleBounce = Math.max(0, this.chuckleBounce - dt * 2.8);
+    }
+    if (this.surpriseAnim > 0) {
+      this.surpriseAnim = Math.max(0, this.surpriseAnim - dt * 1.45);
+    }
+
+    // Scene-specific spontaneous personality flavor
+    if (this.moodTimer <= 0) {
+      if (this.sceneId === 'blizzard' && Math.sin(time * 2.2) > 0.35) {
+        this.mood = 'breezy';
+      } else if (this.sceneId === 'disco' && Math.sin(time * 3.1) > 0.45) {
+        this.mood = 'excited';
+      }
     }
 
     // Speech bubble decay
     if (this.speechTimer > 0) {
       this.speechTimer = Math.max(0, this.speechTimer - dt);
+    }
+
+    // Blizzard high-speed snowstorm particles
+    if (this.sceneId === 'blizzard') {
+      for (const f of this.blizzardFlakes) {
+        f.x += f.vx * dt;
+        f.y += (f.vy + Math.sin(time * 5 + f.x * 0.01) * 45) * dt;
+        if (f.x > 940) {
+          f.x = -30;
+          f.y = Math.random() * 900;
+        }
+        if (f.y > 930) f.y = -20;
+      }
     }
 
     // Snowflakes
@@ -181,14 +245,90 @@ export class SantaRenderer {
   }
 
   getIdleOffsetY(time) {
-    const breath = Math.sin(time * 2.1) * 3.2;
-    const bounce = Math.sin(this.chuckleBounce * Math.PI) * -10;
-    return breath + bounce;
+    return this.getCharacterPose(time).dy;
+  }
+
+  // Dynamic scene-driven character motion + Surprise Ta-Da celebration leap!
+  getCharacterPose(time) {
+    let dx = 0;
+    let dy = Math.sin(time * 2.1) * 3.2;
+    let rot = 0;
+    let scale = 1;
+
+    switch (this.sceneId) {
+      case 'disco': {
+        // Funky beat-synced disco dance groove!
+        const beat = time * 5.6;
+        dx = Math.sin(beat) * 18;
+        dy = -Math.abs(Math.sin(beat)) * 18;
+        rot = Math.sin(beat * 0.5) * 0.062;
+        scale = 1 + Math.abs(Math.sin(beat)) * 0.025;
+        break;
+      }
+      case 'blizzard': {
+        // Rapid chilly Arctic shiver + leaning slightly into the wind!
+        dx = Math.sin(time * 44) * 3.8;
+        dy = Math.sin(time * 2.8) * 3 + Math.cos(time * 38) * 1.4;
+        rot = 0.022 + Math.sin(time * 32) * 0.014;
+        break;
+      }
+      case 'space': {
+        // Weightless dreamy zero-gravity floating!
+        dx = Math.sin(time * 1.15) * 14;
+        dy = Math.sin(time * 1.65) * 22 - 12;
+        rot = Math.sin(time * 0.95) * 0.068;
+        break;
+      }
+      case 'beach': {
+        // Relaxed sunny tropical island sway!
+        dx = Math.sin(time * 1.9) * 10;
+        dy = Math.sin(time * 3.8) * 4.5;
+        rot = Math.sin(time * 1.9) * 0.032;
+        break;
+      }
+      case 'gingerbread': {
+        // Playful candy-land bounce!
+        dy = -Math.abs(Math.sin(time * 3.4)) * 9;
+        rot = Math.sin(time * 3.4) * 0.025;
+        break;
+      }
+      case 'fireplace': {
+        // Warm cozy fireside rock
+        rot = Math.sin(time * 1.5) * 0.02;
+        dy = Math.sin(time * 1.8) * 3.5;
+        break;
+      }
+    }
+
+    // Joyful chuckle bounce
+    if (this.chuckleBounce > 0) {
+      dy += Math.sin(this.chuckleBounce * Math.PI) * -11;
+    }
+
+    // Big playful Surprise Ta-Da celebration pop & wiggle!
+    if (this.surpriseAnim > 0) {
+      const p = 1 - this.surpriseAnim; // 0 -> 1
+      const env = Math.sin(p * Math.PI);
+      dy -= env * 34;
+      rot += Math.sin(p * Math.PI * 4) * 0.095 * env;
+      scale *= 1 + env * 0.11;
+    }
+
+    return { dx, dy, rot, scale };
   }
 
   drawBackdrop(ctx, time) {
     ctx.save();
     switch (this.sceneId) {
+      case 'blizzard':
+        this._drawBlizzardScene(ctx, time);
+        break;
+      case 'space':
+        this._drawSpaceScene(ctx, time);
+        break;
+      case 'beach':
+        this._drawBeachScene(ctx, time);
+        break;
       case 'starry':
         this._drawStarryScene(ctx, time);
         break;
@@ -210,16 +350,59 @@ export class SantaRenderer {
         break;
     }
 
-    // Festive string lights across top for salon / cozy feel
+    // Festive string lights across top for cozy indoor/candy scenes
     if (this.sceneId === 'salon' || this.sceneId === 'fireplace' || this.sceneId === 'gingerbread') {
       this._drawStringLights(ctx, time);
     }
 
-    // Foreground gentle snow (except indoor fireplace where snow is outside)
-    if (this.snowEnabled && this.sceneId !== 'fireplace') {
+    // Foreground gentle snow (except indoor fireplace, sunny beach, and outer space)
+    if (this.snowEnabled && this.sceneId !== 'fireplace' && this.sceneId !== 'beach' && this.sceneId !== 'space' && this.sceneId !== 'blizzard') {
       this._drawSnowflakes(ctx, 1);
     }
     ctx.restore();
+  }
+
+  // Optional foreground atmosphere drawn OVER Santa (fierce blizzard snow gusts, disco light sparkles!)
+  drawForegroundAtmosphere(ctx, time) {
+    if (this.sceneId === 'blizzard') {
+      ctx.save();
+      // Blowing wind streaks across foreground
+      ctx.strokeStyle = 'rgba(224, 244, 255, 0.28)';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 8; i++) {
+        const x = ((time * 520 + i * 240) % 1160) - 180;
+        const y = 110 + ((i * 113) % 720);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + 65, y - 10, x + 135, y + 8);
+        ctx.stroke();
+      }
+      // Fast blowing snowballs/flakes in foreground
+      for (let i = 0; i < 40; i++) {
+        const f = this.blizzardFlakes[i];
+        ctx.fillStyle = `rgba(255, 255, 255, ${(f.alpha * 0.82).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(f.x, f.y, f.r * 1.45, f.r * 0.85, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (this.sceneId === 'disco') {
+      ctx.save();
+      // Floating glowing bokeh disco dots dancing across foreground
+      const cols = ['#f472b6', '#38bdf8', '#facc15', '#34d399', '#c084fc'];
+      for (let i = 0; i < 14; i++) {
+        const x = (i * 73 + Math.sin(time * 2.1 + i) * 65 + 900) % 900;
+        const y = (i * 97 + Math.cos(time * 1.9 + i * 1.3) * 55 + 900) % 900;
+        const pulse = 0.22 + 0.22 * Math.sin(time * 7 + i * 1.7);
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.globalAlpha = pulse;
+        ctx.beginPath();
+        ctx.arc(x, y, 8 + (i % 3) * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   _drawSalonScene(ctx, time) {
@@ -391,6 +574,265 @@ export class SantaRenderer {
     ctx.restore();
   }
 
+  _drawBlizzardScene(ctx, time) {
+    // Dramatic icy blue-grey Arctic storm sky
+    const grad = ctx.createLinearGradient(0, 0, 0, 900);
+    grad.addColorStop(0, '#1e3a5f');
+    grad.addColorStop(0.5, '#47769b');
+    grad.addColorStop(1, '#cbe7f7');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 900);
+
+    // Distant icy mountain peaks
+    ctx.fillStyle = '#7ba8c7';
+    ctx.beginPath();
+    ctx.moveTo(0, 720);
+    ctx.lineTo(190, 410);
+    ctx.lineTo(390, 660);
+    ctx.lineTo(620, 380);
+    ctx.lineTo(860, 680);
+    ctx.lineTo(900, 620);
+    ctx.lineTo(900, 900);
+    ctx.lineTo(0, 900);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sweeping snowy drifts
+    ctx.fillStyle = '#e8f6ff';
+    ctx.beginPath();
+    ctx.ellipse(260, 825, 430, 150, -0.05, 0, Math.PI * 2);
+    ctx.ellipse(690, 845, 420, 155, 0.04, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Frosted pine trees bending in the fierce blizzard gale!
+    const bend = 0.24 + Math.sin(time * 4.2) * 0.08;
+    for (const [tx, ty, sc] of [[115, 760, 1.45], [205, 780, 1.0], [745, 755, 1.35], [835, 785, 0.95]]) {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.transform(1, 0, bend, 1, 0, 0); // wind shear!
+      ctx.scale(sc, sc);
+      ctx.fillStyle = '#2d5e66';
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, -110 + i * 30);
+        ctx.lineTo(-42 - i * 10, -40 + i * 32);
+        ctx.lineTo(42 + i * 10, -40 + i * 32);
+        ctx.closePath();
+        ctx.fill();
+        // Snow-dusted pine boughs
+        ctx.fillStyle = '#eef8ff';
+        ctx.beginPath();
+        ctx.moveTo(0, -110 + i * 30);
+        ctx.lineTo(-18 - i * 4, -84 + i * 30);
+        ctx.lineTo(18 + i * 4, -84 + i * 30);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#2d5e66';
+      }
+      ctx.restore();
+    }
+
+    // Background blowing snow particles
+    for (let i = 40; i < this.blizzardFlakes.length; i++) {
+      const f = this.blizzardFlakes[i];
+      ctx.fillStyle = `rgba(255, 255, 255, ${(f.alpha * 0.72).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  _drawSpaceScene(ctx, time) {
+    // Deep galactic cosmos gradient
+    const grad = ctx.createRadialGradient(450, 380, 60, 450, 450, 650);
+    grad.addColorStop(0, '#2a1659');
+    grad.addColorStop(0.55, '#110f33');
+    grad.addColorStop(1, '#050816');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 900);
+
+    // Colorful cosmic nebula clouds
+    for (const [nx, ny, r, col] of [
+      [210, 260, 230, 'rgba(236, 72, 153, 0.2)'],
+      [710, 320, 250, 'rgba(56, 189, 248, 0.2)'],
+      [480, 680, 260, 'rgba(168, 85, 247, 0.18)'],
+    ]) {
+      const ng = ctx.createRadialGradient(nx, ny, 10, nx, ny, r);
+      ng.addColorStop(0, col);
+      ng.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ng;
+      ctx.beginPath();
+      ctx.arc(nx, ny, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Twinkling stars
+    for (const s of this.stars) {
+      const a = 0.35 + 0.65 * Math.sin(time * 3.1 + s.phase);
+      ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, (s.y * 1.55) % 880, s.r * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Ringed peppermint planet on top-left!
+    ctx.save();
+    ctx.translate(155, 200 + Math.sin(time * 0.9) * 10);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 105, 26, -0.32, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const pg = ctx.createRadialGradient(-18, -18, 8, 0, 0, 58);
+    pg.addColorStop(0, '#fda4af');
+    pg.addColorStop(0.55, '#e11d48');
+    pg.addColorStop(1, '#881337');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.arc(0, 0, 56, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front half of ring
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 105, 26, -0.32, 0, Math.PI);
+    ctx.stroke();
+    ctx.restore();
+
+    // Blue-ice planet on top-right
+    const bg = ctx.createRadialGradient(745, 165, 6, 760, 180, 42);
+    bg.addColorStop(0, '#bae6fd');
+    bg.addColorStop(0.6, '#0284c7');
+    bg.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(760, 180 + Math.cos(time * 0.8) * 8, 40, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shooting holiday comet streaking across sky!
+    const cometT = (time * 0.28) % 1;
+    const cx = -120 + cometT * 1140;
+    const cy = 95 + cometT * 170;
+    const tail = ctx.createLinearGradient(cx, cy, cx - 120, cy - 24);
+    tail.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+    tail.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.strokeStyle = tail;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx - 120, cy - 24);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  _drawBeachScene(ctx, time) {
+    // Bright sunny tropical sky
+    const sky = ctx.createLinearGradient(0, 0, 0, 620);
+    sky.addColorStop(0, '#0ea5e9');
+    sky.addColorStop(0.6, '#7dd3fc');
+    sky.addColorStop(1, '#fef3c7');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 900, 640);
+
+    // Radiant spinning cartoon sun
+    ctx.save();
+    ctx.translate(745, 145);
+    ctx.rotate(time * 0.35);
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 62, Math.sin(a) * 62);
+      ctx.lineTo(Math.cos(a) * 86, Math.sin(a) * 86);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, 0, 50, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Soft puffy clouds drifting slowly
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    const cloudX = ((time * 16) % 1080) - 120;
+    ctx.beginPath();
+    ctx.arc(cloudX, 145, 34, 0, Math.PI * 2);
+    ctx.arc(cloudX + 34, 138, 42, 0, Math.PI * 2);
+    ctx.arc(cloudX + 74, 146, 30, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sparkling turquoise ocean
+    const sea = ctx.createLinearGradient(0, 550, 0, 740);
+    sea.addColorStop(0, '#0284c7');
+    sea.addColorStop(1, '#2dd4bf');
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, 550, 900, 210);
+
+    // Gentle animated white wave foam
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 6;
+    for (let row = 0; row < 2; row++) {
+      ctx.beginPath();
+      const baseY = 605 + row * 56;
+      for (let x = 0; x <= 900; x += 30) {
+        const y = baseY + Math.sin(x * 0.025 + time * 2.4 + row * 2) * 8;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // Golden warm sandy beach
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.ellipse(450, 845, 620, 155, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Festive palm tree on the left swaying gently with twinkling Christmas bulbs!
+    ctx.save();
+    const sway = Math.sin(time * 2.1) * 0.05;
+    ctx.translate(92, 810);
+    ctx.rotate(sway);
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 28;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(38, -260, 78, -510);
+    ctx.stroke();
+
+    // Fronds
+    ctx.translate(78, -510);
+    for (const ang of [-2.4, -1.7, -0.9, -0.15, 0.55]) {
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(75, -36, 148, 12);
+      ctx.quadraticCurveTo(72, 10, 0, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+    // Red & gold holiday ornaments hanging from the palm!
+    const bulbs = [[58, 18, '#ef4444'], [-48, 22, '#facc15'], [102, 26, '#38bdf8']];
+    for (const [bx, by, bc] of bulbs) {
+      ctx.fillStyle = bc;
+      ctx.beginPath();
+      ctx.arc(bx, by, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   _drawStarryScene(ctx, time) {
     const grad = ctx.createLinearGradient(0, 0, 0, 900);
     grad.addColorStop(0, '#09112b');
@@ -412,6 +854,16 @@ export class SantaRenderer {
     ctx.fillStyle = '#fff8d4';
     ctx.beginPath();
     ctx.arc(710, 165, 58, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cute tiny distant sleigh silhouette gliding across the sky!
+    const sx = ((time * 42) % 1060) - 80;
+    const sy = 165 + Math.sin(time * 2.2) * 14;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+    ctx.beginPath();
+    ctx.roundRect(sx, sy, 26, 10, 4);
+    ctx.arc(sx + 38, sy - 2, 5, 0, Math.PI * 2);
+    ctx.arc(sx + 54, sy - 4, 5, 0, Math.PI * 2);
     ctx.fill();
 
     for (const s of this.stars) {
@@ -527,23 +979,36 @@ export class SantaRenderer {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 900, 900);
 
-    // Sweeping colorful party beams
-    const beamColors = ['rgba(255,60,150,0.2)', 'rgba(56,189,248,0.2)', 'rgba(250,204,21,0.2)', 'rgba(52,211,153,0.2)'];
+    // Pulsing neon dance floor grid at bottom!
+    const pulse = 0.5 + 0.5 * Math.sin(time * 11.2);
+    const tileColors = ['#ec4899', '#38bdf8', '#facc15', '#a855f7', '#34d399'];
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 9; col++) {
+        const c = tileColors[(row * 3 + col + Math.floor(time * 3)) % tileColors.length];
+        ctx.fillStyle = c;
+        ctx.globalAlpha = 0.16 + ((row + col) % 2 === 0 ? pulse * 0.22 : (1 - pulse) * 0.16);
+        ctx.fillRect(col * 102, 725 + row * 60, 96, 54);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Sweeping colorful party spotlight beams
+    const beamColors = ['rgba(255,60,150,0.26)', 'rgba(56,189,248,0.26)', 'rgba(250,204,21,0.24)', 'rgba(52,211,153,0.24)'];
     for (let i = 0; i < 4; i++) {
       ctx.save();
-      ctx.translate(450, 70);
-      ctx.rotate(Math.sin(time * (1.2 + i * 0.3) + i * 1.6) * 0.85);
+      ctx.translate(450, 86);
+      ctx.rotate(Math.sin(time * (1.8 + i * 0.45) + i * 1.6) * 0.92);
       ctx.fillStyle = beamColors[i];
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(-95, 920);
-      ctx.lineTo(95, 920);
+      ctx.lineTo(-105, 920);
+      ctx.lineTo(105, 920);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
 
-    // Disco ball at top
+    // Spinning mirrored disco ball at top!
     ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -553,12 +1018,28 @@ export class SantaRenderer {
 
     const ballGrad = ctx.createRadialGradient(435, 76, 8, 450, 88, 42);
     ballGrad.addColorStop(0, '#ffffff');
-    ballGrad.addColorStop(0.6, '#cbd5e1');
-    ballGrad.addColorStop(1, '#64748b');
+    ballGrad.addColorStop(0.55, '#cbd5e1');
+    ballGrad.addColorStop(1, '#475569');
     ctx.fillStyle = ballGrad;
     ctx.beginPath();
-    ctx.arc(450, 88, 38, 0, Math.PI * 2);
+    ctx.arc(450, 88, 40, 0, Math.PI * 2);
     ctx.fill();
+
+    // Shimmering mirrored tiles rotating across disco ball
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(450, 88, 39, 0, Math.PI * 2);
+    ctx.clip();
+    const spinOff = (time * 32) % 16;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    for (let ry = 54; ry <= 122; ry += 14) {
+      for (let rx = 406 + spinOff; rx <= 496; rx += 16) {
+        if ((Math.floor(rx / 16) + Math.floor(ry / 14)) % 2 === 0) {
+          ctx.fillRect(rx, ry, 10, 10);
+        }
+      }
+    }
+    ctx.restore();
   }
 
   _drawAuroraScene(ctx, time) {
