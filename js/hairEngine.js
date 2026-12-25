@@ -287,8 +287,11 @@ export class HairEngine {
           }
         }
         if (cutIdx > 0) {
-          const keepFrac = Math.max(0.08, (cutIdx - 0.35) / SEGMENTS);
-          const newLen = Math.max(6, s.len * keepFrac);
+          // Scissors snip to a short styled scissor-crop (min 28px), distinct from Trimmers (12px stubble) and Razor (0px bare skin)!
+          const minScissorLen = s.layer === 'mustache' ? 22 : 28;
+          if (s.len <= minScissorLen + 1) continue;
+          const keepFrac = Math.max(0.14, (cutIdx - 0.35) / SEGMENTS);
+          const newLen = Math.max(minScissorLen, s.len * keepFrac);
           const cutAmount = s.len - newLen;
           if (cutAmount > 4) {
             // Spawn a tapered falling hair lock matching the exact cut segment!
@@ -316,7 +319,7 @@ export class HairEngine {
     }
 
     if (tool === 'trimmer') {
-      const stubbleTarget = 11;
+      const stubbleTarget = 12;
       for (const s of this.strands) {
         if (s.len <= stubbleTarget + 1) continue;
         let hit = false;

@@ -1,12 +1,12 @@
 // Festive Wearable Accessories, Placeable Stickers/Ornaments & Eraser System
 
 export const WEARABLE_HATS = [
-  { id: 'santa-hat', name: 'Santa Hat', emoji: '🎅', slot: 'hat', x: 450, y: 248, radius: 130 },
-  { id: 'elf-hat', name: 'Elf Hat', emoji: '🧝', slot: 'hat', x: 450, y: 246, radius: 125 },
-  { id: 'antlers', name: 'Antlers', emoji: '🦌', slot: 'hat', x: 450, y: 235, radius: 135 },
-  { id: 'crown', name: 'Gold Crown', emoji: '👑', slot: 'hat', x: 450, y: 245, radius: 95 },
-  { id: 'beanie', name: 'Pom Beanie', emoji: '🧶', slot: 'hat', x: 450, y: 256, radius: 120 },
-  { id: 'tophat', name: 'Snowman Hat', emoji: '🎩', slot: 'hat', x: 450, y: 232, radius: 118 },
+  { id: 'santa-hat', name: 'Santa Hat', emoji: '🎅', slot: 'hat', x: 450, y: 280, radius: 130 },
+  { id: 'elf-hat', name: 'Elf Hat', emoji: '🧝', slot: 'hat', x: 450, y: 278, radius: 125 },
+  { id: 'antlers', name: 'Antlers', emoji: '🦌', slot: 'hat', x: 450, y: 274, radius: 135 },
+  { id: 'crown', name: 'Gold Crown', emoji: '👑', slot: 'hat', x: 450, y: 274, radius: 95 },
+  { id: 'beanie', name: 'Pom Beanie', emoji: '🧶', slot: 'hat', x: 450, y: 284, radius: 120 },
+  { id: 'tophat', name: 'Snowman Hat', emoji: '🎩', slot: 'hat', x: 450, y: 268, radius: 118 },
 ];
 
 export const WEARABLE_FACE = [
