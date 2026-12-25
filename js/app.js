@@ -4,6 +4,7 @@ import { SoundEngine } from './sound.js';
 import { SantaRenderer, SANTA_GEO, SCENES } from './santa.js';
 import { HAIR_STYLES, BEARD_STYLES } from './presets.js';
 import { HairEngine, hexToRgb } from './hairEngine.js';
+import { SelfieGallery } from './gallery.js';
 import {
   AccessoryManager,
   WEARABLE_HATS,
@@ -119,11 +120,11 @@ class SantaSalonApp {
       pendingSnapshot: null,
     };
 
-    // Preload app icon image so exported & shared Selfie Polaroids always include the bespoke logo icon!
+    // Preload app icon image & initialize persistent Selfie Gallery (IndexedDB)
     this._brandIconImg = new Image();
     this._brandIconImg.src = 'icons/icon-192.png';
-    this._lastSelfieBlob = null;
-    this._lastSelfieDataUrl = '';
+    this.gallery = new SelfieGallery();
+    this.activeGalleryIndex = 0;
 
     // Undo stack (max 25 states)
     this.undoStack = [];
@@ -167,6 +168,7 @@ class SantaSalonApp {
     this._initPointerEvents();
     this._initVisibilityPause();
     this._syncUIState();
+    this.gallery.load().then(() => this._syncGalleryBadge());
 
     // Start loop only if tab is visible
     if (!this._paused) {
@@ -576,9 +578,57 @@ class SantaSalonApp {
 
     document.getElementById('btn-selfie').addEventListener('click', () => this._takeSelfie());
 
+    const galleryThumbBtn = document.getElementById('btn-gallery-thumb');
+    if (galleryThumbBtn) {
+      galleryThumbBtn.addEventListener('click', () => {
+        if (this.gallery.items.length === 0) return;
+        this.sound.playPop(1.15);
+        this._openGalleryAt(0);
+      });
+    }
+
     const shareBtn = document.getElementById('btn-share-selfie');
     if (shareBtn) {
       shareBtn.addEventListener('click', () => this._shareSelfie());
+    }
+
+    const prevBtn = document.getElementById('btn-selfie-prev');
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        if (this.activeGalleryIndex > 0) {
+          this.activeGalleryIndex--;
+          this.sound.playPop(1.15);
+          this._renderGalleryModal();
+        }
+      });
+    }
+
+    const nextBtn = document.getElementById('btn-selfie-next');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        if (this.activeGalleryIndex < this.gallery.items.length - 1) {
+          this.activeGalleryIndex++;
+          this.sound.playPop(1.15);
+          this._renderGalleryModal();
+        }
+      });
+    }
+
+    const deleteSelfieBtn = document.getElementById('btn-delete-selfie');
+    if (deleteSelfieBtn) {
+      deleteSelfieBtn.addEventListener('click', async () => {
+        const cur = this.gallery.items[this.activeGalleryIndex];
+        if (!cur) return;
+        await this.gallery.remove(cur.id);
+        this.sound.playErase();
+        this._syncGalleryBadge();
+        if (this.gallery.items.length === 0) {
+          document.getElementById('selfie-dialog').close();
+        } else {
+          this.activeGalleryIndex = Math.min(this.activeGalleryIndex, this.gallery.items.length - 1);
+          this._renderGalleryModal();
+        }
+      });
     }
 
     const selfieDialog = document.getElementById('selfie-dialog');
@@ -588,11 +638,19 @@ class SantaSalonApp {
       if (e.target === selfieDialog) selfieDialog.close();
     });
 
-    // Keyboard Undo shortcut (Cmd/Ctrl + Z)
+    // Keyboard shortcuts: Cmd/Ctrl+Z undo, and Left/Right arrows inside Selfie Gallery
     window.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         this._undo();
+      } else if (selfieDialog.open) {
+        if (e.key === 'ArrowLeft' && this.activeGalleryIndex > 0) {
+          this.activeGalleryIndex--;
+          this._renderGalleryModal();
+        } else if (e.key === 'ArrowRight' && this.activeGalleryIndex < this.gallery.items.length - 1) {
+          this.activeGalleryIndex++;
+          this._renderGalleryModal();
+        }
       }
     });
   }
@@ -1368,29 +1426,121 @@ class SantaSalonApp {
     octx.fillText(displayUrl, textX, footerCenterY + 30);
 
     const dataUrl = off.toDataURL('image/png');
-    this._lastSelfieDataUrl = dataUrl;
-    this._lastSelfieBlob = null;
+    const finishAdd = async (blob) => {
+      await this.gallery.add(blob, dataUrl);
+      this._syncGalleryBadge();
+      this._openGalleryAt(0);
+    };
+
     if (typeof off.toBlob === 'function') {
       off.toBlob((blob) => {
-        this._lastSelfieBlob = blob;
+        finishAdd(blob);
       }, 'image/png');
+    } else {
+      finishAdd(null);
     }
+  }
 
-    document.getElementById('selfie-preview-img').src = dataUrl;
-    document.getElementById('btn-download-selfie').href = dataUrl;
+  _syncGalleryBadge() {
+    const btn = document.getElementById('btn-gallery-thumb');
+    const img = document.getElementById('gallery-thumb-img');
+    const badge = document.getElementById('gallery-count-badge');
+    if (!btn) return;
 
-    const shareLabel = document.getElementById('share-btn-label');
-    if (shareLabel) shareLabel.textContent = 'Share';
+    const count = this.gallery.items.length;
+    if (count === 0) {
+      btn.hidden = true;
+      return;
+    }
+    btn.hidden = false;
+    if (img) img.src = this.gallery.items[0].url;
+    if (badge) badge.textContent = String(count);
+  }
+
+  _openGalleryAt(index = 0) {
+    if (this.gallery.items.length === 0) return;
+    this.activeGalleryIndex = Math.max(0, Math.min(index, this.gallery.items.length - 1));
+    this._renderGalleryModal();
 
     const dialog = document.getElementById('selfie-dialog');
-    if (typeof dialog.showModal === 'function') {
-      dialog.showModal();
-    } else {
-      dialog.setAttribute('open', '');
+    if (!dialog.open) {
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    }
+  }
+
+  _renderGalleryModal() {
+    const items = this.gallery.items;
+    const cur = items[this.activeGalleryIndex];
+    if (!cur) return;
+
+    const previewImg = document.getElementById('selfie-preview-img');
+    const downloadLink = document.getElementById('btn-download-selfie');
+    const shareLabel = document.getElementById('share-btn-label');
+    const counter = document.getElementById('selfie-counter');
+    const prevBtn = document.getElementById('btn-selfie-prev');
+    const nextBtn = document.getElementById('btn-selfie-next');
+    const deleteBtn = document.getElementById('btn-delete-selfie');
+    const filmstrip = document.getElementById('selfie-filmstrip');
+
+    if (previewImg) previewImg.src = cur.url;
+    if (downloadLink) {
+      downloadLink.href = cur.url;
+      downloadLink.download = `santas-salon-selfie-${items.length - this.activeGalleryIndex}.png`;
+    }
+    if (shareLabel) shareLabel.textContent = 'Share';
+    if (deleteBtn) deleteBtn.hidden = false;
+
+    const hasMultiple = items.length > 1;
+    if (counter) {
+      counter.hidden = !hasMultiple;
+      counter.textContent = `${this.activeGalleryIndex + 1} / ${items.length}`;
+    }
+    if (prevBtn) {
+      prevBtn.hidden = !hasMultiple;
+      prevBtn.disabled = this.activeGalleryIndex <= 0;
+    }
+    if (nextBtn) {
+      nextBtn.hidden = !hasMultiple;
+      nextBtn.disabled = this.activeGalleryIndex >= items.length - 1;
+    }
+
+    if (filmstrip) {
+      filmstrip.hidden = !hasMultiple;
+      if (hasMultiple) {
+        filmstrip.innerHTML = '';
+        items.forEach((item, idx) => {
+          const thumbBtn = document.createElement('button');
+          thumbBtn.type = 'button';
+          thumbBtn.className = 'filmstrip-thumb' + (idx === this.activeGalleryIndex ? ' active' : '');
+          thumbBtn.setAttribute('aria-label', `Selfie ${idx + 1}`);
+          thumbBtn.setAttribute('aria-current', idx === this.activeGalleryIndex ? 'true' : 'false');
+          const img = document.createElement('img');
+          img.src = item.url;
+          img.alt = '';
+          thumbBtn.appendChild(img);
+          thumbBtn.addEventListener('click', () => {
+            this.activeGalleryIndex = idx;
+            this.sound.playPop(1.2);
+            this._renderGalleryModal();
+          });
+          filmstrip.appendChild(thumbBtn);
+        });
+        const activeThumb = filmstrip.children[this.activeGalleryIndex];
+        if (activeThumb && typeof activeThumb.scrollIntoView === 'function') {
+          activeThumb.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        }
+      }
     }
   }
 
   async _shareSelfie() {
+    const cur = this.gallery.items[this.activeGalleryIndex];
+    if (!cur) return;
+
     const shareLabel = document.getElementById('share-btn-label');
     const flashLabel = (msg) => {
       if (!shareLabel) return;
@@ -1405,11 +1555,11 @@ class SantaSalonApp {
     const shareText = "Look at my Santa makeover! Make yours at Santa's Salon:";
 
     try {
-      let blob = this._lastSelfieBlob;
-      if (!blob && this._lastSelfieDataUrl) {
-        const res = await fetch(this._lastSelfieDataUrl);
+      let blob = cur.blob;
+      if (!blob && cur.url) {
+        const res = await fetch(cur.url);
         blob = await res.blob();
-        this._lastSelfieBlob = blob;
+        cur.blob = blob;
       }
 
       // 1. Best path: Native Device Share Sheet with the Polaroid PNG image attached (iOS, Android, Safari)!

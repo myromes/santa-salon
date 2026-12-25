@@ -118,7 +118,7 @@ export class AccessoryManager {
     // Free-placed stickers/ornaments anywhere on Santa
     this.stickers = []; // [{ uid, id, x, y, scale, rot, popAnim }]
     this.nextUid = 1;
-    this.selectedStickerId = 'snowflake';
+    this.selectedStickerId = 'bauble-red';
   }
 
   getWearableMeta(id) {
