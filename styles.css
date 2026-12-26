@@ -408,6 +408,8 @@
     flex-wrap: nowrap;
     white-space: nowrap;
     min-height: 40px;
+    flex-shrink: 0;
+    margin-inline: auto;
   }
 
   .submenu-pane.active {
@@ -543,6 +545,7 @@
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
+    margin-inline: auto;
   }
 
   /* Accent Ribbon Chips */
@@ -703,6 +706,14 @@
 
   .primary-list::-webkit-scrollbar {
     display: none;
+  }
+
+  .primary-btn:first-child {
+    margin-left: auto;
+  }
+
+  .primary-btn:last-child {
+    margin-right: auto;
   }
 
   .primary-btn {
@@ -1204,9 +1215,16 @@
     #pane-wear .wear-toolbar-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      justify-content: center;
+      gap: 10px;
       width: 100%;
+    }
+
+    @media (max-width: 440px) {
+      #pane-wear .wear-toolbar-row {
+        justify-content: space-between;
+        gap: 6px;
+      }
     }
 
     #pane-wear .wear-items-scroll {
