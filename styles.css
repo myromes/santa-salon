@@ -463,6 +463,21 @@
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.14);
   }
 
+  .sub-seg-icon {
+    width: 36px;
+    height: 32px;
+    padding: 4px;
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .sub-seg-icon svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+    filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.1));
+  }
+
   /* Compact Horizontal Ribbon Chips & Item Cards */
   .ribbon-chip,
   .item-card {
@@ -482,6 +497,19 @@
     white-space: nowrap;
     flex-shrink: 0;
     transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .chip-icon-only,
+  .item-card.item-icon-only {
+    width: 42px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .chip-icon-only .chip-svg,
+  .item-card.item-icon-only .item-svg {
+    width: 28px;
+    height: 28px;
   }
 
   .ribbon-chip:hover,
@@ -596,17 +624,36 @@
   }
 
   .size-pill {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.86);
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.88);
     border: 1.5px solid rgba(35, 38, 58, 0.14);
-    font-size: 0.76rem;
-    font-weight: 900;
     color: var(--ink);
     display: grid;
     place-items: center;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+
+  .size-dot {
+    border-radius: 50%;
+    background: currentColor;
+    display: block;
+  }
+
+  .size-dot.dot-sm {
+    width: 6px;
+    height: 6px;
+  }
+
+  .size-dot.dot-md {
+    width: 11px;
+    height: 11px;
+  }
+
+  .size-dot.dot-lg {
+    width: 16px;
+    height: 16px;
   }
 
   .size-pill.active {
@@ -634,18 +681,27 @@
     cursor: pointer;
   }
 
-  .picker-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+  .picker-circle {
+    width: 34px;
     height: 34px;
-    padding: 0 11px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 800;
-    color: #fff;
-    background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981, #3b82f6, #a855f7);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: conic-gradient(#ef4444, #f59e0b, #22c55e, #38bdf8, #a855f7, #ec4899, #ef4444);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.24);
+    transition: transform 0.14s ease;
+  }
+
+  .picker-circle:hover {
+    transform: scale(1.08);
+  }
+
+  .picker-circle svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+    filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.4));
   }
 
   .swatch-strip {
@@ -1173,6 +1229,30 @@
       gap: 5px;
     }
 
+    .chip-icon-only,
+    .item-card.item-icon-only {
+      width: 39px;
+      padding: 0;
+      gap: 0;
+    }
+
+    .chip-icon-only .chip-svg,
+    .item-card.item-icon-only .item-svg {
+      width: 25px;
+      height: 25px;
+    }
+
+    .sub-seg-icon {
+      width: 34px;
+      height: 30px;
+      padding: 3px;
+    }
+
+    .sub-seg-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
     .chip-label,
     .item-name {
       font-size: 0.76rem;
@@ -1184,15 +1264,14 @@
       height: 20px;
     }
 
-    .sub-seg-btn {
+    .sub-seg-btn:not(.sub-seg-icon) {
       padding: 5px 8px;
       font-size: 0.74rem;
     }
 
     .size-pill {
-      width: 30px;
-      height: 30px;
-      font-size: 0.72rem;
+      width: 32px;
+      height: 32px;
     }
 
     .swatch-btn {
@@ -1200,7 +1279,7 @@
       height: 28px;
     }
 
-    /* Phone Wear Pane: crisp non-scrolling top row (Categories + Eraser/Clear) + full-width item strip! */
+    /* Phone Wear Pane: crisp non-scrolling top row (Category icons + Eraser/Clear icons) + full-width item strip! */
     #pane-wear.active {
       flex-direction: column;
       align-items: stretch;
@@ -1242,14 +1321,11 @@
       display: none;
     }
 
-    #pane-wear .wear-action-label {
-      display: none;
-    }
-
     #pane-wear .chip-eraser,
     #pane-wear .chip-danger {
-      height: 31px;
-      padding: 0 9px;
+      height: 34px;
+      width: 36px;
+      padding: 0;
       border-radius: 10px;
     }
 

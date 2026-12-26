@@ -16,6 +16,19 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Shared SVG gradients for dynamic color-dye icon previews -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="dye-rainbow-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ef4444"/>
+        <stop offset="28%" stop-color="#facc15"/>
+        <stop offset="56%" stop-color="#22c55e"/>
+        <stop offset="80%" stop-color="#38bdf8"/>
+        <stop offset="100%" stop-color="#a855f7"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
   <div class="app-shell" id="studio-main">
     <!-- Full-Bleed Edge-to-Edge Interactive Santa Stage -->
     <main class="stage-wrap" aria-label="Santa Styling Canvas">
@@ -23,7 +36,7 @@
       <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
     </main>
 
-    <!-- Floating Corner Top HUD (no full-width box bar!) -->
+    <!-- Floating Corner Top HUD -->
     <header class="top-hud">
       <div class="brand-pill" aria-label="Santa's Salon">
         <span class="brand-badge" aria-hidden="true">
@@ -106,7 +119,7 @@
       <span id="gallery-count-badge" class="gallery-count-badge">1</span>
     </button>
 
-    <!-- Option C: Unified 2-Tier Bottom Ribbon Deck (Wide-Open Stage on All Screens!) -->
+    <!-- Option C: Unified 2-Tier Bottom Ribbon Deck (Icon-First Contextual Ribbons!) -->
     <section class="studio-deck" id="studio-deck" aria-label="Salon Tools">
       <!-- Tier 1: Compact Single-Row Horizontal Contextual Option Ribbon -->
       <div class="option-ribbon" id="submenu-panel" aria-label="Tool Options">
@@ -114,7 +127,7 @@
           <!-- 1. TRIM RIBBON -->
           <div class="submenu-pane active" id="pane-trim" role="tabpanel" aria-labelledby="primary-btn-trim">
             <div class="ribbon-group" role="radiogroup" aria-label="Trim tools">
-              <button class="ribbon-chip trim-tool-card active" data-trim-tool="scissors" type="button" role="radio" aria-checked="true">
+              <button class="ribbon-chip chip-icon-only trim-tool-card active" data-trim-tool="scissors" type="button" role="radio" aria-checked="true" title="Scissors" aria-label="Scissors">
                 <span class="chip-svg" aria-hidden="true">
                   <svg viewBox="0 0 48 48" fill="none">
                     <circle cx="14" cy="36" r="6" stroke="#D9383A" stroke-width="4" fill="#FFF"/>
@@ -124,10 +137,9 @@
                     <circle cx="24" cy="22" r="2.5" fill="#F59E0B"/>
                   </svg>
                 </span>
-                <span class="chip-label">Scissors</span>
               </button>
 
-              <button class="ribbon-chip trim-tool-card" data-trim-tool="trimmer" type="button" role="radio" aria-checked="false">
+              <button class="ribbon-chip chip-icon-only trim-tool-card" data-trim-tool="trimmer" type="button" role="radio" aria-checked="false" title="Trimmers" aria-label="Trimmers">
                 <span class="chip-svg" aria-hidden="true">
                   <svg viewBox="0 0 48 48" fill="none">
                     <rect x="15" y="16" width="18" height="26" rx="6" fill="#2563EB" stroke="#1E3A8A" stroke-width="2.5"/>
@@ -136,10 +148,9 @@
                     <rect x="21" y="23" width="6" height="10" rx="3" fill="#FACC15"/>
                   </svg>
                 </span>
-                <span class="chip-label">Trimmers</span>
               </button>
 
-              <button class="ribbon-chip trim-tool-card" data-trim-tool="razor" type="button" role="radio" aria-checked="false">
+              <button class="ribbon-chip chip-icon-only trim-tool-card" data-trim-tool="razor" type="button" role="radio" aria-checked="false" title="Razor" aria-label="Razor">
                 <span class="chip-svg" aria-hidden="true">
                   <svg viewBox="0 0 48 48" fill="none">
                     <rect x="10" y="9" width="28" height="10" rx="4" fill="#E2E8F0" stroke="#475569" stroke-width="2.5"/>
@@ -149,41 +160,81 @@
                     <circle cx="40" cy="15" r="2.2" fill="#FFFFFF" opacity="0.85"/>
                   </svg>
                 </span>
-                <span class="chip-label">Razor</span>
               </button>
             </div>
 
             <span class="ribbon-divider" aria-hidden="true"></span>
 
             <div class="size-pills" role="group" aria-label="Brush size">
-              <button class="size-pill" data-size="small" type="button">S</button>
-              <button class="size-pill active" data-size="medium" type="button">M</button>
-              <button class="size-pill" data-size="large" type="button">L</button>
+              <button class="size-pill" data-size="small" type="button" title="Small" aria-label="Small"><span class="size-dot dot-sm" aria-hidden="true"></span></button>
+              <button class="size-pill active" data-size="medium" type="button" title="Medium" aria-label="Medium"><span class="size-dot dot-md" aria-hidden="true"></span></button>
+              <button class="size-pill" data-size="large" type="button" title="Large" aria-label="Large"><span class="size-dot dot-lg" aria-hidden="true"></span></button>
             </div>
           </div>
 
-          <!-- 2. GROW RIBBON -->
+          <!-- 2. GROW RIBBON (Hair+, Beard+, Classic icons!) -->
           <div class="submenu-pane" id="pane-grow" role="tabpanel" aria-labelledby="primary-btn-grow">
             <div class="ribbon-group">
-              <button id="btn-grow-hair" class="ribbon-chip chip-green" type="button">🌱 Hair+</button>
-              <button id="btn-grow-beard" class="ribbon-chip chip-green" type="button">🌿 Beard+</button>
-              <button id="btn-classic-hair" class="ribbon-chip" type="button">🎅 Classic</button>
+              <!-- Grow Hair+ -->
+              <button id="btn-grow-hair" class="ribbon-chip chip-icon-only chip-green" type="button" title="Grow Hair" aria-label="Grow Hair">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <ellipse cx="22" cy="30" rx="11" ry="9" fill="#FCD3B6" stroke="#D99B78" stroke-width="2"/>
+                    <path d="M9 28C8 15 14 9 22 9C30 9 36 15 35 28C32 21 27 19 22 19C17 19 12 21 9 28Z" fill="#FFFFFF" stroke="#475569" stroke-width="2.2" stroke-linejoin="round"/>
+                    <circle cx="36" cy="34" r="9" fill="#16A34A" stroke="#FFFFFF" stroke-width="2.2"/>
+                    <path d="M36 30V38M32 34H40" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                  </svg>
+                </span>
+              </button>
+
+              <!-- Grow Beard+ -->
+              <button id="btn-grow-beard" class="ribbon-chip chip-icon-only chip-green" type="button" title="Grow Beard" aria-label="Grow Beard">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <ellipse cx="22" cy="18" rx="11" ry="8" fill="#FCD3B6" stroke="#D99B78" stroke-width="1.8"/>
+                    <path d="M9 19C9 31 14 40 22 42C30 40 35 31 35 19C31 23 27 24 22 24C17 24 13 23 9 19Z" fill="#FFFFFF" stroke="#475569" stroke-width="2.2" stroke-linejoin="round"/>
+                    <ellipse cx="22" cy="18" rx="3.4" ry="2.6" fill="#EF4444"/>
+                    <circle cx="36" cy="34" r="9" fill="#16A34A" stroke="#FFFFFF" stroke-width="2.2"/>
+                    <path d="M36 30V38M32 34H40" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                  </svg>
+                </span>
+              </button>
+
+              <!-- Classic Santa Reset -->
+              <button id="btn-classic-hair" class="ribbon-chip chip-icon-only" type="button" title="Classic Santa" aria-label="Classic Santa">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="11" fill="#FCD3B6" stroke="#D99B78" stroke-width="1.8"/>
+                    <path d="M12 22C12 12 17 8 24 8C31 8 36 12 36 22C33 17 29 15 24 15C19 15 15 17 12 22Z" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+                    <path d="M12 25C12 35 17 42 24 43C31 42 36 35 36 25C32 28 28 29 24 29C20 29 16 28 12 25Z" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+                    <circle cx="20.5" cy="21" r="1.5" fill="#1E293B"/>
+                    <circle cx="27.5" cy="21" r="1.5" fill="#1E293B"/>
+                    <ellipse cx="24" cy="24.5" rx="3.2" ry="2.2" fill="#EF4444"/>
+                    <path d="M39 7L40.3 10.2L43.5 11.5L40.3 12.8L39 16L37.7 12.8L34.5 11.5L37.7 10.2L39 7Z" fill="#F59E0B"/>
+                  </svg>
+                </span>
+              </button>
             </div>
 
             <span class="ribbon-divider" aria-hidden="true"></span>
 
             <div class="size-pills" role="group" aria-label="Brush size">
-              <button class="size-pill" data-size="small" type="button">S</button>
-              <button class="size-pill active" data-size="medium" type="button">M</button>
-              <button class="size-pill" data-size="large" type="button">L</button>
+              <button class="size-pill" data-size="small" type="button" title="Small" aria-label="Small"><span class="size-dot dot-sm" aria-hidden="true"></span></button>
+              <button class="size-pill active" data-size="medium" type="button" title="Medium" aria-label="Medium"><span class="size-dot dot-md" aria-hidden="true"></span></button>
+              <button class="size-pill" data-size="large" type="button" title="Large" aria-label="Large"><span class="size-dot dot-lg" aria-hidden="true"></span></button>
             </div>
           </div>
 
-          <!-- 3. COLOR RIBBON -->
+          <!-- 3. COLOR RIBBON (Color Picker icon + Swatches + Dye Hair / Beard / All icons!) -->
           <div class="submenu-pane" id="pane-color" role="tabpanel" aria-labelledby="primary-btn-color">
             <label class="any-color-picker" title="Custom color">
               <input type="color" id="custom-color-input" value="#e63946" aria-label="Custom color" />
-              <span class="picker-pill">🌈 Pick</span>
+              <span class="picker-circle" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none">
+                  <path d="M18.8 6.4L21.6 9.2C22.4 10 22.4 11.3 21.6 12.1L19.4 14.3L13.7 8.6L15.9 6.4C16.7 5.6 18 5.6 18.8 6.4Z" fill="#FFFFFF"/>
+                  <path d="M13 10.5L17.5 15L10.6 21.9C10.2 22.3 9.7 22.5 9.1 22.5H6.5V19.9C6.5 19.3 6.7 18.8 7.1 18.4L13 10.5Z" fill="#FFFFFF" fill-opacity="0.92"/>
+                </svg>
+              </span>
             </label>
 
             <div id="color-swatches" class="swatch-strip"></div>
@@ -191,25 +242,65 @@
             <span class="ribbon-divider" aria-hidden="true"></span>
 
             <div class="ribbon-group">
-              <button id="btn-dye-hair" class="ribbon-chip" type="button">💇 Hair</button>
-              <button id="btn-dye-beard" class="ribbon-chip" type="button">🧔 Beard</button>
-              <button id="btn-dye-both" class="ribbon-chip chip-accent" type="button">✨ All</button>
+              <!-- Dye Hair -->
+              <button id="btn-dye-hair" class="ribbon-chip chip-icon-only" type="button" title="Dye Hair" aria-label="Dye Hair">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <ellipse cx="24" cy="31" rx="12" ry="9.5" fill="#FCD3B6" stroke="#D99B78" stroke-width="2"/>
+                    <path class="dye-preview-fill" d="M10 29C9 15 15 9 24 9C33 9 39 15 38 29C35 22 30 19 24 19C18 19 13 22 10 29Z" fill="#e63946" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              </button>
+
+              <!-- Dye Beard -->
+              <button id="btn-dye-beard" class="ribbon-chip chip-icon-only" type="button" title="Dye Beard" aria-label="Dye Beard">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <ellipse cx="24" cy="18" rx="12" ry="8.5" fill="#FCD3B6" stroke="#D99B78" stroke-width="1.8"/>
+                    <path class="dye-preview-fill" d="M10 19C10 31 15 41 24 43C33 41 38 31 38 19C34 23 29 24 24 24C19 24 14 23 10 19Z" fill="#e63946" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/>
+                    <ellipse cx="24" cy="18" rx="3.5" ry="2.6" fill="#EF4444"/>
+                  </svg>
+                </span>
+              </button>
+
+              <!-- Dye All (Hair + Beard) -->
+              <button id="btn-dye-both" class="ribbon-chip chip-icon-only chip-accent" type="button" title="Dye Hair & Beard" aria-label="Dye Hair and Beard">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="11" fill="#FCD3B6" stroke="#D99B78" stroke-width="1.8"/>
+                    <path class="dye-preview-fill" d="M12 22C12 12 17 8 24 8C31 8 36 12 36 22C33 17 29 15 24 15C19 15 15 17 12 22Z" fill="#e63946" stroke="#334155" stroke-width="2"/>
+                    <path class="dye-preview-fill" d="M12 25C12 35 17 42 24 43C31 42 36 35 36 25C32 28 28 29 24 29C20 29 16 28 12 25Z" fill="#e63946" stroke="#334155" stroke-width="2"/>
+                    <ellipse cx="24" cy="24" rx="3.2" ry="2.2" fill="#EF4444"/>
+                  </svg>
+                </span>
+              </button>
             </div>
 
             <span class="ribbon-divider" aria-hidden="true"></span>
 
             <div class="size-pills" role="group" aria-label="Brush size">
-              <button class="size-pill" data-size="small" type="button">S</button>
-              <button class="size-pill active" data-size="medium" type="button">M</button>
-              <button class="size-pill" data-size="large" type="button">L</button>
+              <button class="size-pill" data-size="small" type="button" title="Small" aria-label="Small"><span class="size-dot dot-sm" aria-hidden="true"></span></button>
+              <button class="size-pill active" data-size="medium" type="button" title="Medium" aria-label="Medium"><span class="size-dot dot-md" aria-hidden="true"></span></button>
+              <button class="size-pill" data-size="large" type="button" title="Large" aria-label="Large"><span class="size-dot dot-lg" aria-hidden="true"></span></button>
             </div>
           </div>
 
-          <!-- 4. STYLES RIBBON (Inline Hair / Beard switcher!) -->
+          <!-- 4. STYLES RIBBON (Hair / Beard icon switcher!) -->
           <div class="submenu-pane" id="pane-styles" role="tabpanel" aria-labelledby="primary-btn-styles">
             <div class="sub-segment" role="tablist" aria-label="Style category">
-              <button class="sub-seg-btn active" data-styles-sub="hair" type="button" role="tab" aria-selected="true">Hair</button>
-              <button class="sub-seg-btn" data-styles-sub="beard" type="button" role="tab" aria-selected="false">Beard</button>
+              <button class="sub-seg-btn sub-seg-icon active" data-styles-sub="hair" type="button" role="tab" aria-selected="true" title="Hairstyles" aria-label="Hairstyles">
+                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                  <ellipse cx="24" cy="31" rx="12" ry="9.5" fill="#FCD3B6" stroke="#D99B78" stroke-width="2"/>
+                  <path d="M10 29C9 15 15 9 24 9C33 9 39 15 38 29C35 22 30 19 24 19C18 19 13 22 10 29Z" fill="#FFFFFF" stroke="#475569" stroke-width="2.4" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="sub-seg-btn sub-seg-icon" data-styles-sub="beard" type="button" role="tab" aria-selected="false" title="Beard Styles" aria-label="Beard Styles">
+                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                  <ellipse cx="24" cy="18" rx="12" ry="8.5" fill="#FCD3B6" stroke="#D99B78" stroke-width="1.8"/>
+                  <path d="M10 19C10 31 15 41 24 43C33 41 38 31 38 19C34 23 29 24 24 24C19 24 14 23 10 19Z" fill="#FFFFFF" stroke="#475569" stroke-width="2.4" stroke-linejoin="round"/>
+                  <ellipse cx="24" cy="18" rx="3.5" ry="2.6" fill="#EF4444"/>
+                </svg>
+              </button>
             </div>
 
             <span class="ribbon-divider" aria-hidden="true"></span>
@@ -218,55 +309,113 @@
             <div id="beard-style-grid" class="card-strip" hidden></div>
           </div>
 
-          <!-- 5. DRYER RIBBON -->
+          <!-- 5. DRYER RIBBON (1 / 2 / 3 Wind-Wave strength icons!) -->
           <div class="submenu-pane" id="pane-dryer" role="tabpanel" aria-labelledby="primary-btn-dryer">
             <div class="ribbon-group" role="radiogroup" aria-label="Dryer power">
-              <button class="ribbon-chip strength-card" data-dryer-strength="low" type="button" role="radio" aria-checked="false">
-                <span class="chip-emoji" aria-hidden="true">🌬️</span>
-                <span class="chip-label">Low</span>
+              <button class="ribbon-chip chip-icon-only strength-card" data-dryer-strength="low" type="button" role="radio" aria-checked="false" title="Gentle Breeze" aria-label="Low Power">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M8 25H31C35.5 25 38 22.2 38 18.8C38 15.5 35.5 13 32.2 13C29.6 13 27.7 14.7 27.3 17" stroke="#38BDF8" stroke-width="4.2" stroke-linecap="round"/>
+                  </svg>
+                </span>
               </button>
-              <button class="ribbon-chip strength-card active" data-dryer-strength="medium" type="button" role="radio" aria-checked="true">
-                <span class="chip-emoji" aria-hidden="true">💨</span>
-                <span class="chip-label">Med</span>
+
+              <button class="ribbon-chip chip-icon-only strength-card active" data-dryer-strength="medium" type="button" role="radio" aria-checked="true" title="Breezy" aria-label="Medium Power">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M7 20H30C34.2 20 37 17.5 37 14.2C37 11.2 34.5 9 31.6 9C29.3 9 27.6 10.4 27.2 12.4" stroke="#0EA5E9" stroke-width="3.8" stroke-linecap="round"/>
+                    <path d="M11 29H35C38.5 29 41 31.5 41 34.6C41 37.5 38.6 39.5 35.8 39.5C33.6 39.5 32 38.2 31.6 36.4" stroke="#38BDF8" stroke-width="3.8" stroke-linecap="round"/>
+                  </svg>
+                </span>
               </button>
-              <button class="ribbon-chip strength-card" data-dryer-strength="high" type="button" role="radio" aria-checked="false">
-                <span class="chip-emoji" aria-hidden="true">🌪️</span>
-                <span class="chip-label">High</span>
+
+              <button class="ribbon-chip chip-icon-only strength-card" data-dryer-strength="high" type="button" role="radio" aria-checked="false" title="Turbo Gust" aria-label="High Power">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M6 15H29C33 15 35.5 12.6 35.5 9.8C35.5 7.2 33.4 5.5 31 5.5" stroke="#9333EA" stroke-width="3.6" stroke-linecap="round"/>
+                    <path d="M5 24H37C40.5 24 43 21.8 43 19C43 16.5 41 14.8 38.6 14.8" stroke="#A855F7" stroke-width="3.8" stroke-linecap="round"/>
+                    <path d="M9 33H33C36.5 33 39 35.4 39 38.2C39 40.8 36.8 42.5 34.4 42.5" stroke="#F59E0B" stroke-width="3.6" stroke-linecap="round"/>
+                  </svg>
+                </span>
               </button>
             </div>
 
             <span class="ribbon-divider" aria-hidden="true"></span>
 
             <div class="size-pills" role="group" aria-label="Brush size">
-              <button class="size-pill" data-size="small" type="button">S</button>
-              <button class="size-pill active" data-size="medium" type="button">M</button>
-              <button class="size-pill" data-size="large" type="button">L</button>
+              <button class="size-pill" data-size="small" type="button" title="Small" aria-label="Small"><span class="size-dot dot-sm" aria-hidden="true"></span></button>
+              <button class="size-pill active" data-size="medium" type="button" title="Medium" aria-label="Medium"><span class="size-dot dot-md" aria-hidden="true"></span></button>
+              <button class="size-pill" data-size="large" type="button" title="Large" aria-label="Large"><span class="size-dot dot-lg" aria-hidden="true"></span></button>
             </div>
           </div>
 
-          <!-- 6. WEAR RIBBON (Inline Outfits / Hats / Glasses / Neck switcher!) -->
+          <!-- 6. WEAR RIBBON (Outfits / Hats / Glasses / Neck icons + Eraser / Clear icons!) -->
           <div class="submenu-pane" id="pane-wear" role="tabpanel" aria-labelledby="primary-btn-wear">
             <div class="wear-toolbar-row">
               <div class="sub-segment" role="tablist" aria-label="Wear category">
-                <button class="sub-seg-btn active" data-wear-sub="outfits" type="button" role="tab" aria-selected="true">Outfits</button>
-                <button class="sub-seg-btn" data-wear-sub="hats" type="button" role="tab" aria-selected="false">Hats</button>
-                <button class="sub-seg-btn" data-wear-sub="glasses" type="button" role="tab" aria-selected="false">Glasses</button>
-                <button class="sub-seg-btn" data-wear-sub="neck" type="button" role="tab" aria-selected="false">Neck</button>
+                <!-- Outfits -->
+                <button class="sub-seg-btn sub-seg-icon active" data-wear-sub="outfits" type="button" role="tab" aria-selected="true" title="Outfits" aria-label="Outfits">
+                  <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                    <path d="M10 42C11 25 16 17 24 17C32 17 37 25 38 42H10Z" fill="#DC2626" stroke="#991B1B" stroke-width="2.4" stroke-linejoin="round"/>
+                    <rect x="21" y="18" width="6" height="24" fill="#FFFBF4"/>
+                    <circle cx="24" cy="28" r="2.2" fill="#FACC15"/>
+                    <circle cx="24" cy="36" r="2.2" fill="#FACC15"/>
+                    <path d="M16 18C18 14 21 15 24 15C27 15 30 14 32 18C30 21 18 21 16 18Z" fill="#FFFBF4" stroke="#CBD5E1" stroke-width="1.5"/>
+                  </svg>
+                </button>
+                <!-- Hats -->
+                <button class="sub-seg-btn sub-seg-icon" data-wear-sub="hats" type="button" role="tab" aria-selected="false" title="Hats" aria-label="Hats">
+                  <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                    <path d="M11 33C13 17 24 9 37 18C34 22 33 27 33 33H11Z" fill="#DC2626" stroke="#991B1B" stroke-width="2.2" stroke-linejoin="round"/>
+                    <circle cx="38" cy="20" r="5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+                    <rect x="8" y="30" width="29" height="8.5" rx="4.2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+                  </svg>
+                </button>
+                <!-- Glasses -->
+                <button class="sub-seg-btn sub-seg-icon" data-wear-sub="glasses" type="button" role="tab" aria-selected="false" title="Glasses" aria-label="Glasses">
+                  <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                    <rect x="5" y="18" width="16" height="12" rx="4" fill="#1E293B" stroke="#0F172A" stroke-width="2.2"/>
+                    <rect x="27" y="18" width="16" height="12" rx="4" fill="#1E293B" stroke="#0F172A" stroke-width="2.2"/>
+                    <path d="M21 23H27" stroke="#0F172A" stroke-width="2.8" stroke-linecap="round"/>
+                    <path d="M9 21L13 26M31 21L35 26" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                </button>
+                <!-- Neck -->
+                <button class="sub-seg-btn sub-seg-icon" data-wear-sub="neck" type="button" role="tab" aria-selected="false" title="Neckwear" aria-label="Neckwear">
+                  <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                    <path d="M24 24L9 14V34L24 24Z" fill="#EF4444" stroke="#991B1B" stroke-width="2.2" stroke-linejoin="round"/>
+                    <path d="M24 24L39 14V34L24 24Z" fill="#EF4444" stroke="#991B1B" stroke-width="2.2" stroke-linejoin="round"/>
+                    <circle cx="24" cy="24" r="5" fill="#FACC15" stroke="#B45309" stroke-width="2"/>
+                  </svg>
+                </button>
               </div>
 
               <span class="ribbon-divider" aria-hidden="true"></span>
 
               <div class="ribbon-group">
-                <button id="btn-wear-eraser" class="ribbon-chip chip-eraser" type="button" aria-pressed="false" title="Eraser" aria-label="Eraser">
-                  <span aria-hidden="true">🧽</span><span class="wear-action-label">Eraser</span>
+                <button id="btn-wear-eraser" class="ribbon-chip chip-icon-only chip-eraser" type="button" aria-pressed="false" title="Eraser" aria-label="Eraser">
+                  <span class="chip-svg" aria-hidden="true">
+                    <svg viewBox="0 0 48 48" fill="none">
+                      <path d="M12 29L27 14C29 12 32 12 34 14L38 18C40 20 40 23 38 25L25 38H15L10 33C8.5 31.5 10 30.5 12 29Z" fill="#FB7185" stroke="#9F1239" stroke-width="2.5" stroke-linejoin="round"/>
+                      <path d="M19 22L29 32" stroke="#FFF1F2" stroke-width="2.5"/>
+                      <line x1="10" y1="38" x2="38" y2="38" stroke="#9F1239" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                  </span>
                 </button>
                 <div class="size-pills" id="wear-eraser-size-block" role="group" aria-label="Eraser size" hidden>
-                  <button class="size-pill" data-size="small" type="button">S</button>
-                  <button class="size-pill active" data-size="medium" type="button">M</button>
-                  <button class="size-pill" data-size="large" type="button">L</button>
+                  <button class="size-pill" data-size="small" type="button" title="Small" aria-label="Small"><span class="size-dot dot-sm" aria-hidden="true"></span></button>
+                  <button class="size-pill active" data-size="medium" type="button" title="Medium" aria-label="Medium"><span class="size-dot dot-md" aria-hidden="true"></span></button>
+                  <button class="size-pill" data-size="large" type="button" title="Large" aria-label="Large"><span class="size-dot dot-lg" aria-hidden="true"></span></button>
                 </div>
-                <button id="btn-clear-wear" class="ribbon-chip chip-danger" type="button" title="Clear Wear" aria-label="Clear Wear">
-                  <span aria-hidden="true">🧹</span><span class="wear-action-label">Clear</span>
+                <button id="btn-clear-wear" class="ribbon-chip chip-icon-only chip-danger" type="button" title="Clear Wear" aria-label="Clear Wear">
+                  <span class="chip-svg" aria-hidden="true">
+                    <svg viewBox="0 0 48 48" fill="none">
+                      <path d="M35 8L21 24" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+                      <path d="M18 22L26 28L19 40L8 34L18 22Z" fill="#FACC15" stroke="#B45309" stroke-width="2.4" stroke-linejoin="round"/>
+                      <path d="M16 26L23 31" stroke="#DC2626" stroke-width="3" stroke-linecap="round"/>
+                      <path d="M37 26L38.3 29L41.3 30.3L38.3 31.6L37 34.6L35.7 31.6L32.7 30.3L35.7 29L37 26Z" fill="#F59E0B"/>
+                    </svg>
+                  </span>
                 </button>
               </div>
             </div>
@@ -281,16 +430,33 @@
             </div>
           </div>
 
-          <!-- 7. DECOR RIBBON -->
+          <!-- 7. DECOR RIBBON (Eraser / Clear icons + 12 Icon-Only Ornaments!) -->
           <div class="submenu-pane" id="pane-decor" role="tabpanel" aria-labelledby="primary-btn-decor">
             <div class="ribbon-group">
-              <button id="btn-decor-eraser" class="ribbon-chip chip-eraser" type="button" aria-pressed="false">🧽 Eraser</button>
+              <button id="btn-decor-eraser" class="ribbon-chip chip-icon-only chip-eraser" type="button" aria-pressed="false" title="Eraser" aria-label="Eraser">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M12 29L27 14C29 12 32 12 34 14L38 18C40 20 40 23 38 25L25 38H15L10 33C8.5 31.5 10 30.5 12 29Z" fill="#FB7185" stroke="#9F1239" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M19 22L29 32" stroke="#FFF1F2" stroke-width="2.5"/>
+                    <line x1="10" y1="38" x2="38" y2="38" stroke="#9F1239" stroke-width="2.5" stroke-linecap="round"/>
+                  </svg>
+                </span>
+              </button>
               <div class="size-pills" id="decor-eraser-size-block" role="group" aria-label="Eraser size" hidden>
-                <button class="size-pill" data-size="small" type="button">S</button>
-                <button class="size-pill active" data-size="medium" type="button">M</button>
-                <button class="size-pill" data-size="large" type="button">L</button>
+                <button class="size-pill" data-size="small" type="button" title="Small" aria-label="Small"><span class="size-dot dot-sm" aria-hidden="true"></span></button>
+                <button class="size-pill active" data-size="medium" type="button" title="Medium" aria-label="Medium"><span class="size-dot dot-md" aria-hidden="true"></span></button>
+                <button class="size-pill" data-size="large" type="button" title="Large" aria-label="Large"><span class="size-dot dot-lg" aria-hidden="true"></span></button>
               </div>
-              <button id="btn-clear-stickers" class="ribbon-chip chip-danger" type="button">🧹 Clear</button>
+              <button id="btn-clear-stickers" class="ribbon-chip chip-icon-only chip-danger" type="button" title="Clear Decor" aria-label="Clear Decor">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M35 8L21 24" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M18 22L26 28L19 40L8 34L18 22Z" fill="#FACC15" stroke="#B45309" stroke-width="2.4" stroke-linejoin="round"/>
+                    <path d="M16 26L23 31" stroke="#DC2626" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M37 26L38.3 29L41.3 30.3L38.3 31.6L37 34.6L35.7 31.6L32.7 30.3L35.7 29L37 26Z" fill="#F59E0B"/>
+                  </svg>
+                </span>
+              </button>
             </div>
 
             <span class="ribbon-divider" aria-hidden="true"></span>
@@ -298,9 +464,24 @@
             <div id="sticker-grid" class="card-strip"></div>
           </div>
 
-          <!-- 8. SCENES RIBBON -->
+          <!-- 8. SCENES RIBBON (Snow On/Off icon toggle + Scenes!) -->
           <div class="submenu-pane" id="pane-scenes" role="tabpanel" aria-labelledby="primary-btn-scenes">
-            <button id="btn-snow-toggle" class="ribbon-chip chip-snow active" type="button" aria-pressed="true">❄️ Snow</button>
+            <button id="btn-snow-toggle" class="ribbon-chip chip-icon-only chip-snow active" type="button" aria-pressed="true" title="Snow On" aria-label="Snow On">
+              <span class="chip-svg" aria-hidden="true">
+                <svg id="icon-snow-on" viewBox="0 0 48 48" fill="none">
+                  <g stroke="#0284C7" stroke-width="3.8" stroke-linecap="round">
+                    <path d="M24 7V41M9.2 15.5L38.8 32.5M38.8 15.5L9.2 32.5"/>
+                  </g>
+                  <circle cx="24" cy="24" r="3.6" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.2"/>
+                </svg>
+                <svg id="icon-snow-off" viewBox="0 0 48 48" fill="none" hidden>
+                  <g stroke="#94A3B8" stroke-width="3.4" stroke-linecap="round">
+                    <path d="M24 7V41M9.2 15.5L38.8 32.5M38.8 15.5L9.2 32.5"/>
+                  </g>
+                  <path d="M10 10L38 38" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </button>
 
             <span class="ribbon-divider" aria-hidden="true"></span>
 

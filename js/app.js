@@ -483,7 +483,7 @@ class SantaSalonApp {
         this._setActiveTool('accessory');
         this.sound.playPop(1.3);
         this._syncUIState();
-      }, item.svg);
+      }, item.svg, true);
       card.dataset.sticker = item.id;
       stickerGrid.appendChild(card);
     });
@@ -532,7 +532,7 @@ class SantaSalonApp {
           }
           this._markActive(1000);
           this._syncUIState();
-        }, outfit.svg);
+        }, outfit.svg, true);
         card.dataset.outfit = outfit.id;
         outfitGrid.appendChild(card);
       });
@@ -612,12 +612,17 @@ class SantaSalonApp {
     });
 
     const snowBtn = document.getElementById('btn-snow-toggle');
+    const iconSnowOn = document.getElementById('icon-snow-on');
+    const iconSnowOff = document.getElementById('icon-snow-off');
     if (snowBtn) {
       snowBtn.addEventListener('click', () => {
         this.santa.snowEnabled = !this.santa.snowEnabled;
-        snowBtn.textContent = this.santa.snowEnabled ? '❄️ Snow' : '❄️ Snow Off';
+        if (iconSnowOn) iconSnowOn.toggleAttribute('hidden', !this.santa.snowEnabled);
+        if (iconSnowOff) iconSnowOff.toggleAttribute('hidden', this.santa.snowEnabled);
         snowBtn.classList.toggle('active', this.santa.snowEnabled);
         snowBtn.setAttribute('aria-pressed', String(this.santa.snowEnabled));
+        snowBtn.setAttribute('title', this.santa.snowEnabled ? 'Snow On' : 'Snow Off');
+        snowBtn.setAttribute('aria-label', this.santa.snowEnabled ? 'Snow On' : 'Snow Off');
         this.sound.playPop(1.1);
         this._markActive(600);
       });
@@ -741,14 +746,16 @@ class SantaSalonApp {
     });
   }
 
-  _makeItemCard(emoji, name, onClick, svgMarkup = null) {
+  _makeItemCard(emoji, name, onClick, svgMarkup = null, iconOnly = false) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'item-card';
+    btn.className = 'item-card' + (iconOnly ? ' item-icon-only' : '');
+    btn.title = name;
+    btn.setAttribute('aria-label', name);
     const iconHtml = svgMarkup
       ? `<span class="item-svg" aria-hidden="true">${svgMarkup}</span>`
       : `<span class="item-emoji" aria-hidden="true">${emoji}</span>`;
-    btn.innerHTML = `${iconHtml}<span class="item-name">${name}</span>`;
+    btn.innerHTML = iconOnly ? iconHtml : `${iconHtml}<span class="item-name">${name}</span>`;
     btn.addEventListener('click', onClick);
     return btn;
   }
@@ -823,11 +830,15 @@ class SantaSalonApp {
       document.getElementById('custom-color-input').value = opt.hex;
     }
 
-    // Dynamically tint the Color primary button spray-can body!
+    // Dynamically tint the Color primary spray-can AND the Hair / Beard / All dye preview icons!
     const sprayBody = document.getElementById('tool-spray-body');
     if (sprayBody) {
       sprayBody.setAttribute('fill', this.selectedColor.rainbow ? 'url(#rainbow-spray-grad)' : this.selectedColor.hex);
     }
+    const dyeFill = this.selectedColor.rainbow ? 'url(#dye-rainbow-grad)' : this.selectedColor.hex;
+    document.querySelectorAll('.dye-preview-fill').forEach((el) => {
+      el.setAttribute('fill', dyeFill);
+    });
 
     // Highlight active swatch
     const swatchBtns = document.querySelectorAll('.swatch-btn');
