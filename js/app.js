@@ -1,7 +1,6 @@
 // Santa's North Pole Salon — Main Interactive Game Controller
 
 import { SoundEngine } from './sound.js';
-import { createUsageTracker } from './usage.js';
 import { SantaRenderer, SANTA_GEO, SCENES, OUTFITS } from './santa.js';
 import { HAIR_STYLES, BEARD_STYLES } from './presets.js';
 import { HairEngine, hexToRgb } from './hairEngine.js';
@@ -12,8 +11,6 @@ import {
   WEARABLE_FACE,
   STICKER_ITEMS,
 } from './accessories.js';
-
-const recordUsage = createUsageTracker((...args) => fetch(...args), document, navigator);
 
 const COLOR_SWATCHES = [
   { name: 'Snow White', hex: '#f8faff' },
@@ -93,12 +90,14 @@ class SantaSalonApp {
     this.hair = new HairEngine();
     this.accessories = new AccessoryManager();
 
-    // Unified Primary Action -> Contextual Submenu state
+    // Unified Primary Action -> Contextual Option Ribbon state
     this.activePrimary = 'trim';
     this.activeTrimTool = 'scissors';
     this.lastGroomingTool = 'scissors';
     this.decorMode = 'stamp'; // 'stamp' | 'eraser'
     this.wearMode = 'adjust'; // 'adjust' | 'eraser'
+    this.wearSubTab = 'outfits'; // 'outfits' | 'hats' | 'glasses' | 'neck'
+    this.stylesSubTab = 'hair'; // 'hair' | 'beard'
     this.activeTool = 'scissors';
     this.dryerStrength = 'medium'; // 'low' | 'medium' | 'high'
     this.brushSizeKey = 'medium';
@@ -224,8 +223,9 @@ class SantaSalonApp {
       studioMain.classList.toggle('drawer-collapsed', collapsed);
       if (drawerToggleBtn) {
         drawerToggleBtn.setAttribute('aria-expanded', String(!collapsed));
-        drawerToggleBtn.setAttribute('aria-label', collapsed ? 'Expand submenu' : 'Collapse submenu');
+        drawerToggleBtn.setAttribute('aria-label', collapsed ? 'Show options' : 'Hide options');
       }
+      if (this._resizeCanvas) this._resizeCanvas();
     };
 
     if (drawerToggleBtn) {
@@ -236,23 +236,80 @@ class SantaSalonApp {
       });
     }
 
-    // 1. Unified Primary Action Buttons (Trim, Grow, Color, Dryer, Decor, Wear, Styles, Scenes)
+    // Horizontal mouse-wheel scrolling on Option Ribbon & Primary Bar for desktop mice
+    const ribbonScroll = document.getElementById('ribbon-scroll');
+    if (ribbonScroll) {
+      ribbonScroll.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && ribbonScroll.scrollWidth > ribbonScroll.clientWidth) {
+          e.preventDefault();
+          ribbonScroll.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+    }
+
+    // Inline Sub-Category Switchers for Wear (Outfits / Hats / Glasses / Neck) & Styles (Hair / Beard)
+    const wearSections = {
+      outfits: document.getElementById('wearable-outfits'),
+      hats: document.getElementById('wearable-hats'),
+      glasses: document.getElementById('wearable-glasses'),
+      neck: document.getElementById('wearable-neck'),
+    };
+    const setWearSubTab = (subId) => {
+      this.wearSubTab = subId;
+      document.querySelectorAll('[data-wear-sub]').forEach((b) => {
+        const active = b.dataset.wearSub === subId;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      Object.entries(wearSections).forEach(([key, el]) => {
+        if (el) el.hidden = key !== subId;
+      });
+      if (ribbonScroll) ribbonScroll.scrollLeft = 0;
+    };
+    document.querySelectorAll('[data-wear-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setWearSubTab(btn.dataset.wearSub);
+        this.sound.playPop(1.18);
+      });
+    });
+
+    const styleSections = {
+      hair: document.getElementById('hair-style-grid'),
+      beard: document.getElementById('beard-style-grid'),
+    };
+    const setStylesSubTab = (subId) => {
+      this.stylesSubTab = subId;
+      document.querySelectorAll('[data-styles-sub]').forEach((b) => {
+        const active = b.dataset.stylesSub === subId;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      Object.entries(styleSections).forEach(([key, el]) => {
+        if (el) el.hidden = key !== subId;
+      });
+      if (ribbonScroll) ribbonScroll.scrollLeft = 0;
+    };
+    document.querySelectorAll('[data-styles-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setStylesSubTab(btn.dataset.stylesSub);
+        this.sound.playPop(1.18);
+      });
+    });
+
+    // 1. Unified Primary Action Buttons (Trim, Grow, Color, Styles, Dryer, Wear, Decor, Scenes)
     document.querySelectorAll('.primary-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const primaryId = btn.dataset.primary;
-        const isMobile = window.matchMedia('(max-width: 780px)').matches;
         const alreadyActive = this.activePrimary === primaryId;
 
-        if (isMobile && alreadyActive) {
-          // Tapping the already-active primary action toggles collapsing the mobile drawer for a huge canvas!
+        if (alreadyActive) {
+          // Tapping the already-active primary button toggles collapsing the option ribbon!
           const isCollapsed = studioMain.classList.contains('drawer-collapsed');
           this._setDrawerCollapsed(!isCollapsed);
         } else {
           this.selectPrimary(primaryId);
-          if (isMobile) {
-            this._setDrawerCollapsed(false);
-            btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
-          }
+          this._setDrawerCollapsed(false);
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
         }
         this.sound.playPop(1.15);
       });
@@ -271,7 +328,6 @@ class SantaSalonApp {
 
     // 3. Grow Submenu Boost Buttons
     document.getElementById('btn-grow-hair').addEventListener('click', () => {
-      recordUsage('played', 'grow');
       this._pushUndo();
       this.hair.growZone('hair', 54);
       this.santa.triggerReaction('grow', true);
@@ -279,7 +335,6 @@ class SantaSalonApp {
       this._markActive(1400);
     });
     document.getElementById('btn-grow-beard').addEventListener('click', () => {
-      recordUsage('played', 'grow');
       this._pushUndo();
       this.hair.growZone('beard', 58);
       this.santa.triggerReaction('grow', true);
@@ -287,7 +342,6 @@ class SantaSalonApp {
       this._markActive(1400);
     });
     document.getElementById('btn-classic-hair').addEventListener('click', () => {
-      recordUsage('played', 'grow');
       this._pushUndo();
       this.hair.resetClassic();
       this.santa.triggerReaction('reset', true);
@@ -329,7 +383,6 @@ class SantaSalonApp {
     });
 
     document.getElementById('btn-dye-hair').addEventListener('click', () => {
-      recordUsage('played', 'color');
       this._pushUndo();
       this.hair.dyeZone('hair', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
       this.santa.triggerReaction('color', true);
@@ -337,7 +390,6 @@ class SantaSalonApp {
       this._markActive(1200);
     });
     document.getElementById('btn-dye-beard').addEventListener('click', () => {
-      recordUsage('played', 'color');
       this._pushUndo();
       this.hair.dyeZone('beard', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
       this.santa.triggerReaction('color', true);
@@ -345,7 +397,6 @@ class SantaSalonApp {
       this._markActive(1200);
     });
     document.getElementById('btn-dye-both').addEventListener('click', () => {
-      recordUsage('played', 'color');
       this._pushUndo();
       this.hair.dyeZone('all', this.selectedColor.rainbow ? 'rainbow' : this.selectedColor.rgb);
       this.santa.triggerReaction('color', true);
@@ -474,7 +525,6 @@ class SantaSalonApp {
           this._setActiveTool('wear');
           const nextId = (this.santa.outfitId === outfit.id && outfit.id !== 'classic') ? 'classic' : outfit.id;
           this.santa.setOutfit(nextId);
-          recordUsage('played', 'wear', 'outfits');
           this.santa.triggerReaction('outfit', true);
           this.sound.playPop(nextId === 'classic' ? 0.96 : 1.12);
           for (let i = 0; i < 12; i++) {
@@ -494,7 +544,6 @@ class SantaSalonApp {
         this.wearMode = 'adjust';
         this._setActiveTool('wear');
         const res = this.accessories.toggleWearable(item.id);
-        recordUsage('played', 'wear');
         if (res.added) {
           this.santa.triggerReaction('accessory', true);
           this.sound.playPop(1.02);
@@ -526,7 +575,6 @@ class SantaSalonApp {
       const card = this._makeItemCard(st.emoji, st.name, () => {
         this._pushUndo();
         this.hair.setHairStyle(st.id, true);
-        recordUsage('played', 'styles');
         this.santa.triggerReaction('snip', true);
         this.sound.playFestiveChime();
         this._markActive(1400);
@@ -541,7 +589,6 @@ class SantaSalonApp {
       const card = this._makeItemCard(st.emoji, st.name, () => {
         this._pushUndo();
         this.hair.setBeardStyle(st.id, true);
-        recordUsage('played', 'styles');
         this.santa.triggerReaction(st.id === 'shaven' ? 'shave' : 'grow', true);
         this.sound.playFestiveChime();
         this._markActive(1400);
@@ -556,7 +603,6 @@ class SantaSalonApp {
     SCENES.forEach((sc) => {
       const card = this._makeItemCard(sc.emoji, sc.name, () => {
         this.santa.setScene(sc.id);
-        recordUsage('played', 'scenes');
         this.sound.playPop(1.1);
         this._markActive(1400);
         this._syncUIState();
@@ -569,7 +615,6 @@ class SantaSalonApp {
     if (snowBtn) {
       snowBtn.addEventListener('click', () => {
         this.santa.snowEnabled = !this.santa.snowEnabled;
-        recordUsage('played', 'scenes');
         snowBtn.textContent = this.santa.snowEnabled ? '❄️ Snow' : '❄️ Snow Off';
         snowBtn.classList.toggle('active', this.santa.snowEnabled);
         snowBtn.setAttribute('aria-pressed', String(this.santa.snowEnabled));
@@ -582,7 +627,6 @@ class SantaSalonApp {
     document.getElementById('btn-undo').addEventListener('click', () => this._undo());
 
     document.getElementById('btn-reset').addEventListener('click', () => {
-      recordUsage('reset');
       this._pushUndo();
       this.hair.resetClassic();
       this.accessories.clearAll();
@@ -761,11 +805,14 @@ class SantaSalonApp {
       pane.classList.toggle('active', pane.id === `pane-${primaryId}`);
     });
 
-    // Reset submenu scroll cleanly to top when switching menus
-    const subBody = document.querySelector('.submenu-body');
-    if (subBody) subBody.scrollTop = 0;
+    // Reset ribbon scroll cleanly to start when switching primary tools
+    const ribbonScroll = document.getElementById('ribbon-scroll');
+    if (ribbonScroll) ribbonScroll.scrollLeft = 0;
+    const wearItemsScroll = document.querySelector('.wear-items-scroll');
+    if (wearItemsScroll) wearItemsScroll.scrollLeft = 0;
 
     this._syncUIState();
+    if (this._resizeCanvas) requestAnimationFrame(() => this._resizeCanvas());
   }
 
   _setColor(opt) {
@@ -956,7 +1003,6 @@ class SantaSalonApp {
   _undo() {
     if (this.undoStack.length === 0) return;
     const prev = this.undoStack.pop();
-    recordUsage('undo');
     this.hair.restoreSnapshot(prev.hair);
     this.accessories.restoreSnapshot(prev.accessories);
     if (prev.outfitId) this.santa.setOutfit(prev.outfitId);
@@ -1002,7 +1048,6 @@ class SantaSalonApp {
   }
 
   _surpriseSanta() {
-    recordUsage('played', 'surprise');
     if (this._surpriseTimers) {
       this._surpriseTimers.forEach((id) => clearTimeout(id));
     }
@@ -1053,18 +1098,41 @@ class SantaSalonApp {
         this.canvas.height = pixelH;
       }
 
-      // Responsive hero framing: on portrait phone viewports, zoom closer on Santa so little fingers have a generous target!
-      const isPortrait = h > w * 0.95 && w < 620;
-      const fitW = isPortrait ? 640 : 820;
-      const fitH = isPortrait ? 760 : 820;
-      const scale = Math.min(w / fitW, h / fitH);
+      // Responsive full-bleed hero framing:
+      // Santa fills the generous unobstructed space above the Bottom Ribbon Deck on both Desktop & Phone!
+      const deckEl = document.getElementById('studio-deck');
+      const deckRect = deckEl ? deckEl.getBoundingClientRect() : null;
+      const isPhone = w <= 780;
+      const deckReserve = deckRect ? Math.max(58, Math.round(h - deckRect.top)) : (isPhone ? 114 : 122);
+      const studioShell = document.getElementById('studio-main');
+      if (studioShell && deckRect) {
+        studioShell.style.setProperty('--deck-h', `${Math.round(deckRect.height)}px`);
+      }
+      const topSafe = isPhone ? 46 : 16;
+      const usableH = Math.max(240, h - deckReserve - topSafe);
+
+      const isPortrait = h > w * 0.95 && w < 640;
+      const fitW = isPortrait ? 530 : 740;
+      const fitH = isPortrait ? 730 : 710;
+      let scale = Math.min(w / fitW, usableH / fitH);
+
+      // Center Santa's face/beard cleanly in the unobstructed hero zone
+      const heroCenterY = topSafe + usableH * 0.49;
+      let offsetY = heroCenterY - 435 * scale;
+
+      // Ensure Santa's coat extends cleanly down behind the bottom deck on ultra-tall phones (never floating in mid-air)
+      const minBottomReach = (h - deckReserve) + 14;
+      if (offsetY + 912 * scale < minBottomReach) {
+        offsetY = minBottomReach - 912 * scale;
+      }
+
       this.view = {
         width: w,
         height: h,
         dpr,
         scale,
         offsetX: (w - 900 * scale) / 2,
-        offsetY: (h - 900 * scale) / 2 - (isPortrait ? 24 : 14) * scale,
+        offsetY,
       };
       this._perfStats.dpr = dpr;
       this._perfStats.canvasWidth = pixelW;
@@ -1073,8 +1141,11 @@ class SantaSalonApp {
       this._markActive(600);
     };
 
+    this._resizeCanvas = resize;
     const ro = new ResizeObserver(resize);
     ro.observe(this.canvas.parentElement);
+    const deckEl = document.getElementById('studio-deck');
+    if (deckEl) ro.observe(deckEl);
     window.addEventListener('resize', resize);
     resize();
     requestAnimationFrame(resize);
@@ -1217,10 +1288,6 @@ class SantaSalonApp {
       if (this.pointer.down && e.pointerId === this.pointer.id) {
         if (this.pointer.strokeModified && this.pointer.pendingSnapshot) {
           this._pushUndo(this.pointer.pendingSnapshot);
-          const tool = this.activeTool;
-          const category = ['scissors', 'trimmer', 'razor'].includes(tool) ? 'trim'
-            : tool === 'accessory' ? 'decor' : tool === 'eraser' ? this.activePrimary : tool;
-          recordUsage('played', category, tool);
         }
         this.pointer.down = false;
         this.pointer.id = null;
@@ -1482,7 +1549,6 @@ class SantaSalonApp {
     const dataUrl = off.toDataURL('image/png');
     const finishAdd = async (blob) => {
       await this.gallery.add(blob, dataUrl);
-      recordUsage('selfies');
       this._syncGalleryBadge();
       this._openGalleryAt(0);
     };
@@ -1593,7 +1659,6 @@ class SantaSalonApp {
   }
 
   async _shareSelfie() {
-    recordUsage('share_attempts');
     const cur = this.gallery.items[this.activeGalleryIndex];
     if (!cur) return;
 
@@ -1629,7 +1694,6 @@ class SantaSalonApp {
           });
           this.sound.playPop(1.2);
           flashLabel('Shared!');
-          recordUsage('native_shares');
           return;
         }
       }
@@ -1643,7 +1707,6 @@ class SantaSalonApp {
         });
         this.sound.playPop(1.2);
         flashLabel('Shared!');
-        recordUsage('native_shares');
         return;
       }
 
@@ -2113,6 +2176,4 @@ class SantaSalonApp {
 
 window.addEventListener('DOMContentLoaded', () => {
   window.__santaApp = new SantaSalonApp();
-  recordUsage('opens');
-  document.getElementById('btn-download-selfie')?.addEventListener('click', () => recordUsage('downloads'));
 });

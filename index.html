@@ -3,53 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#d92d3a" />
+  <meta name="theme-color" content="#143b40" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Santa Salon" />
   <link rel="manifest" href="manifest.json" />
   <title>Santa's Salon ✨</title>
-  <link rel="canonical" href="https://santasalon.com/" />
-  <meta name="description" content="Trim Santa’s beard, dye it rainbow bright, and pick a festive outfit. Snap a North Pole selfie in this free Christmas game." />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Santa’s Salon" />
-  <meta property="og:url" content="https://santasalon.com/" />
-  <meta property="og:title" content="Santa’s Salon | Give Santa a Makeover!" />
-  <meta property="og:description" content="Trim Santa’s beard, dye it rainbow bright, and pick a festive outfit. Snap a North Pole selfie in this free Christmas game." />
-  <meta property="og:image" content="https://santasalon.com/icons/share.png" />
-  <meta property="og:image:secure_url" content="https://santasalon.com/icons/share.png" />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Santa’s Salon — a smiling Santa in a red hat with a snowy white beard and a pair of scissors." />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Santa’s Salon | Give Santa a Makeover!" />
-  <meta name="twitter:description" content="Trim Santa’s beard, dye it rainbow bright, and pick a festive outfit. Snap a North Pole selfie in this free Christmas game." />
-  <meta name="twitter:image" content="https://santasalon.com/icons/share.png" />
-  <meta name="twitter:image:alt" content="Santa’s Salon — a smiling Santa in a red hat with a snowy white beard and a pair of scissors." />
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Festive Header -->
-    <header class="top-bar">
-      <div class="brand">
+  <div class="app-shell" id="studio-main">
+    <!-- Full-Bleed Edge-to-Edge Interactive Santa Stage -->
+    <main class="stage-wrap" aria-label="Santa Styling Canvas">
+      <canvas id="santa-canvas" width="900" height="900"></canvas>
+      <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
+    </main>
+
+    <!-- Floating Corner Top HUD (no full-width box bar!) -->
+    <header class="top-hud">
+      <div class="brand-pill" aria-label="Santa's Salon">
         <span class="brand-badge" aria-hidden="true">
-          <img src="icons/icon-192.png" alt="" width="44" height="44" />
+          <img src="icons/icon-192.png" alt="" width="36" height="36" />
         </span>
-        <div class="brand-logo" aria-label="Santa's Salon">
-          <h1 class="wordmark">
-            <span class="wordmark-santa">Santa's</span>
-            <span class="wordmark-salon">Salon</span>
-            <svg class="wordmark-sparkle" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M10 1L12.1 7.9L19 10L12.1 12.1L10 19L7.9 12.1L1 10L7.9 7.9L10 1Z" fill="#F5B727"/>
-            </svg>
-          </h1>
-        </div>
+        <h1 class="wordmark">
+          <span class="wordmark-santa">Santa's</span>
+          <span class="wordmark-salon">Salon</span>
+          <svg class="wordmark-sparkle" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 1L12.1 7.9L19 10L12.1 12.1L10 19L7.9 12.1L1 10L7.9 7.9L10 1Z" fill="#F5B727"/>
+          </svg>
+        </h1>
       </div>
 
       <div class="top-actions">
@@ -62,6 +48,7 @@
           </span>
           <span class="label">Undo</span>
         </button>
+
         <button id="btn-reset" class="action-pill pill-warm" type="button" title="Reset" aria-label="Reset">
           <span class="icon header-svg" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -71,6 +58,7 @@
           </span>
           <span class="label">Reset</span>
         </button>
+
         <button id="btn-surprise-top" class="action-pill pill-surprise" type="button" title="Surprise!" aria-label="Surprise!">
           <span class="icon header-svg" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -84,7 +72,8 @@
           </span>
           <span class="label">Surprise!</span>
         </button>
-        <button id="btn-sound" class="action-pill pill-icon-only" type="button" title="Sound" aria-label="Sound On" aria-pressed="true">
+
+        <button id="btn-sound" class="action-pill pill-icon-only" type="button" title="Sound On" aria-label="Sound On" aria-pressed="true">
           <span class="icon header-svg" aria-hidden="true">
             <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none">
               <path d="M4.5 9.5H8.5L13.5 5.2V18.8L8.5 14.5H4.5C3.7 14.5 3 13.8 3 13V11C3 10.2 3.7 9.5 4.5 9.5Z" fill="#334155"/>
@@ -97,6 +86,7 @@
             </svg>
           </span>
         </button>
+
         <button id="btn-selfie" class="action-pill pill-camera" type="button" title="Selfie!" aria-label="Selfie!">
           <span class="icon header-svg" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -110,13 +100,220 @@
       </div>
     </header>
 
-    <!-- Main Interactive Workspace: Unified Primary Actions -> Contextual Submenu -->
-    <main class="studio-main" id="studio-main">
-      <!-- Unified Primary Action Dock (Left vertical rail on tablet/desktop, horizontal strip below Santa on phone) -->
-      <aside class="primary-dock" aria-label="Primary Salon Actions">
+    <!-- Floating Selfie Camera-Roll Thumbnail -->
+    <button id="btn-gallery-thumb" class="floating-gallery-btn" type="button" title="Selfie Gallery" aria-label="Open Selfie Gallery" hidden>
+      <img id="gallery-thumb-img" alt="" />
+      <span id="gallery-count-badge" class="gallery-count-badge">1</span>
+    </button>
+
+    <!-- Option C: Unified 2-Tier Bottom Ribbon Deck (Wide-Open Stage on All Screens!) -->
+    <section class="studio-deck" id="studio-deck" aria-label="Salon Tools">
+      <!-- Tier 1: Compact Single-Row Horizontal Contextual Option Ribbon -->
+      <div class="option-ribbon" id="submenu-panel" aria-label="Tool Options">
+        <div class="ribbon-scroll" id="ribbon-scroll">
+          <!-- 1. TRIM RIBBON -->
+          <div class="submenu-pane active" id="pane-trim" role="tabpanel" aria-labelledby="primary-btn-trim">
+            <div class="ribbon-group" role="radiogroup" aria-label="Trim tools">
+              <button class="ribbon-chip trim-tool-card active" data-trim-tool="scissors" type="button" role="radio" aria-checked="true">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <circle cx="14" cy="36" r="6" stroke="#D9383A" stroke-width="4" fill="#FFF"/>
+                    <circle cx="34" cy="36" r="6" stroke="#D9383A" stroke-width="4" fill="#FFF"/>
+                    <path d="M18 31L33 9" stroke="#CBD5E1" stroke-width="4.5" stroke-linecap="round"/>
+                    <path d="M30 31L15 9" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/>
+                    <circle cx="24" cy="22" r="2.5" fill="#F59E0B"/>
+                  </svg>
+                </span>
+                <span class="chip-label">Scissors</span>
+              </button>
+
+              <button class="ribbon-chip trim-tool-card" data-trim-tool="trimmer" type="button" role="radio" aria-checked="false">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <rect x="15" y="16" width="18" height="26" rx="6" fill="#2563EB" stroke="#1E3A8A" stroke-width="2.5"/>
+                    <rect x="13" y="8" width="22" height="9" rx="2.5" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+                    <path d="M16 8V5M20 8V5M24 8V5M28 8V5M32 8V5" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
+                    <rect x="21" y="23" width="6" height="10" rx="3" fill="#FACC15"/>
+                  </svg>
+                </span>
+                <span class="chip-label">Trimmers</span>
+              </button>
+
+              <button class="ribbon-chip trim-tool-card" data-trim-tool="razor" type="button" role="radio" aria-checked="false">
+                <span class="chip-svg" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <rect x="10" y="9" width="28" height="10" rx="4" fill="#E2E8F0" stroke="#475569" stroke-width="2.5"/>
+                    <line x1="14" y1="14" x2="34" y2="14" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
+                    <rect x="21" y="19" width="6" height="22" rx="3" fill="#DC2626" stroke="#991B1B" stroke-width="2.5"/>
+                    <circle cx="37" cy="10" r="3.5" fill="#FFFFFF" opacity="0.9"/>
+                    <circle cx="40" cy="15" r="2.2" fill="#FFFFFF" opacity="0.85"/>
+                  </svg>
+                </span>
+                <span class="chip-label">Razor</span>
+              </button>
+            </div>
+
+            <span class="ribbon-divider" aria-hidden="true"></span>
+
+            <div class="size-pills" role="group" aria-label="Brush size">
+              <button class="size-pill" data-size="small" type="button">S</button>
+              <button class="size-pill active" data-size="medium" type="button">M</button>
+              <button class="size-pill" data-size="large" type="button">L</button>
+            </div>
+          </div>
+
+          <!-- 2. GROW RIBBON -->
+          <div class="submenu-pane" id="pane-grow" role="tabpanel" aria-labelledby="primary-btn-grow">
+            <div class="ribbon-group">
+              <button id="btn-grow-hair" class="ribbon-chip chip-green" type="button">🌱 Hair+</button>
+              <button id="btn-grow-beard" class="ribbon-chip chip-green" type="button">🌿 Beard+</button>
+              <button id="btn-classic-hair" class="ribbon-chip" type="button">🎅 Classic</button>
+            </div>
+
+            <span class="ribbon-divider" aria-hidden="true"></span>
+
+            <div class="size-pills" role="group" aria-label="Brush size">
+              <button class="size-pill" data-size="small" type="button">S</button>
+              <button class="size-pill active" data-size="medium" type="button">M</button>
+              <button class="size-pill" data-size="large" type="button">L</button>
+            </div>
+          </div>
+
+          <!-- 3. COLOR RIBBON -->
+          <div class="submenu-pane" id="pane-color" role="tabpanel" aria-labelledby="primary-btn-color">
+            <label class="any-color-picker" title="Custom color">
+              <input type="color" id="custom-color-input" value="#e63946" aria-label="Custom color" />
+              <span class="picker-pill">🌈 Pick</span>
+            </label>
+
+            <div id="color-swatches" class="swatch-strip"></div>
+
+            <span class="ribbon-divider" aria-hidden="true"></span>
+
+            <div class="ribbon-group">
+              <button id="btn-dye-hair" class="ribbon-chip" type="button">💇 Hair</button>
+              <button id="btn-dye-beard" class="ribbon-chip" type="button">🧔 Beard</button>
+              <button id="btn-dye-both" class="ribbon-chip chip-accent" type="button">✨ All</button>
+            </div>
+
+            <span class="ribbon-divider" aria-hidden="true"></span>
+
+            <div class="size-pills" role="group" aria-label="Brush size">
+              <button class="size-pill" data-size="small" type="button">S</button>
+              <button class="size-pill active" data-size="medium" type="button">M</button>
+              <button class="size-pill" data-size="large" type="button">L</button>
+            </div>
+          </div>
+
+          <!-- 4. STYLES RIBBON (Inline Hair / Beard switcher!) -->
+          <div class="submenu-pane" id="pane-styles" role="tabpanel" aria-labelledby="primary-btn-styles">
+            <div class="sub-segment" role="tablist" aria-label="Style category">
+              <button class="sub-seg-btn active" data-styles-sub="hair" type="button" role="tab" aria-selected="true">Hair</button>
+              <button class="sub-seg-btn" data-styles-sub="beard" type="button" role="tab" aria-selected="false">Beard</button>
+            </div>
+
+            <span class="ribbon-divider" aria-hidden="true"></span>
+
+            <div id="hair-style-grid" class="card-strip"></div>
+            <div id="beard-style-grid" class="card-strip" hidden></div>
+          </div>
+
+          <!-- 5. DRYER RIBBON -->
+          <div class="submenu-pane" id="pane-dryer" role="tabpanel" aria-labelledby="primary-btn-dryer">
+            <div class="ribbon-group" role="radiogroup" aria-label="Dryer power">
+              <button class="ribbon-chip strength-card" data-dryer-strength="low" type="button" role="radio" aria-checked="false">
+                <span class="chip-emoji" aria-hidden="true">🌬️</span>
+                <span class="chip-label">Low</span>
+              </button>
+              <button class="ribbon-chip strength-card active" data-dryer-strength="medium" type="button" role="radio" aria-checked="true">
+                <span class="chip-emoji" aria-hidden="true">💨</span>
+                <span class="chip-label">Med</span>
+              </button>
+              <button class="ribbon-chip strength-card" data-dryer-strength="high" type="button" role="radio" aria-checked="false">
+                <span class="chip-emoji" aria-hidden="true">🌪️</span>
+                <span class="chip-label">High</span>
+              </button>
+            </div>
+
+            <span class="ribbon-divider" aria-hidden="true"></span>
+
+            <div class="size-pills" role="group" aria-label="Brush size">
+              <button class="size-pill" data-size="small" type="button">S</button>
+              <button class="size-pill active" data-size="medium" type="button">M</button>
+              <button class="size-pill" data-size="large" type="button">L</button>
+            </div>
+          </div>
+
+          <!-- 6. WEAR RIBBON (Inline Outfits / Hats / Glasses / Neck switcher!) -->
+          <div class="submenu-pane" id="pane-wear" role="tabpanel" aria-labelledby="primary-btn-wear">
+            <div class="wear-toolbar-row">
+              <div class="sub-segment" role="tablist" aria-label="Wear category">
+                <button class="sub-seg-btn active" data-wear-sub="outfits" type="button" role="tab" aria-selected="true">Outfits</button>
+                <button class="sub-seg-btn" data-wear-sub="hats" type="button" role="tab" aria-selected="false">Hats</button>
+                <button class="sub-seg-btn" data-wear-sub="glasses" type="button" role="tab" aria-selected="false">Glasses</button>
+                <button class="sub-seg-btn" data-wear-sub="neck" type="button" role="tab" aria-selected="false">Neck</button>
+              </div>
+
+              <span class="ribbon-divider" aria-hidden="true"></span>
+
+              <div class="ribbon-group">
+                <button id="btn-wear-eraser" class="ribbon-chip chip-eraser" type="button" aria-pressed="false" title="Eraser" aria-label="Eraser">
+                  <span aria-hidden="true">🧽</span><span class="wear-action-label">Eraser</span>
+                </button>
+                <div class="size-pills" id="wear-eraser-size-block" role="group" aria-label="Eraser size" hidden>
+                  <button class="size-pill" data-size="small" type="button">S</button>
+                  <button class="size-pill active" data-size="medium" type="button">M</button>
+                  <button class="size-pill" data-size="large" type="button">L</button>
+                </div>
+                <button id="btn-clear-wear" class="ribbon-chip chip-danger" type="button" title="Clear Wear" aria-label="Clear Wear">
+                  <span aria-hidden="true">🧹</span><span class="wear-action-label">Clear</span>
+                </button>
+              </div>
+            </div>
+
+            <span class="ribbon-divider" aria-hidden="true"></span>
+
+            <div class="wear-items-scroll">
+              <div id="wearable-outfits" class="card-strip"></div>
+              <div id="wearable-hats" class="card-strip" hidden></div>
+              <div id="wearable-glasses" class="card-strip" hidden></div>
+              <div id="wearable-neck" class="card-strip" hidden></div>
+            </div>
+          </div>
+
+          <!-- 7. DECOR RIBBON -->
+          <div class="submenu-pane" id="pane-decor" role="tabpanel" aria-labelledby="primary-btn-decor">
+            <div class="ribbon-group">
+              <button id="btn-decor-eraser" class="ribbon-chip chip-eraser" type="button" aria-pressed="false">🧽 Eraser</button>
+              <div class="size-pills" id="decor-eraser-size-block" role="group" aria-label="Eraser size" hidden>
+                <button class="size-pill" data-size="small" type="button">S</button>
+                <button class="size-pill active" data-size="medium" type="button">M</button>
+                <button class="size-pill" data-size="large" type="button">L</button>
+              </div>
+              <button id="btn-clear-stickers" class="ribbon-chip chip-danger" type="button">🧹 Clear</button>
+            </div>
+
+            <span class="ribbon-divider" aria-hidden="true"></span>
+
+            <div id="sticker-grid" class="card-strip"></div>
+          </div>
+
+          <!-- 8. SCENES RIBBON -->
+          <div class="submenu-pane" id="pane-scenes" role="tabpanel" aria-labelledby="primary-btn-scenes">
+            <button id="btn-snow-toggle" class="ribbon-chip chip-snow active" type="button" aria-pressed="true">❄️ Snow</button>
+
+            <span class="ribbon-divider" aria-hidden="true"></span>
+
+            <div id="scene-grid" class="card-strip"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tier 2: Primary Action Bar -->
+      <nav class="primary-bar" aria-label="Primary Salon Actions">
         <div class="primary-list" role="tablist" aria-label="Salon actions">
           <!-- 1. Trim -->
-          <button class="primary-btn active" id="primary-btn-trim" data-primary="trim" type="button" role="tab" aria-selected="true" aria-controls="pane-trim" title="Trim — Scissors, Trimmers & Razor">
+          <button class="primary-btn active" id="primary-btn-trim" data-primary="trim" type="button" role="tab" aria-selected="true" aria-controls="pane-trim" title="Trim">
             <span class="primary-icon" aria-hidden="true">
               <svg id="primary-trim-svg-scissors" viewBox="0 0 48 48" fill="none">
                 <circle cx="14" cy="36" r="6" stroke="#D9383A" stroke-width="4" fill="#FFF"/>
@@ -143,7 +340,7 @@
           </button>
 
           <!-- 2. Grow -->
-          <button class="primary-btn" id="primary-btn-grow" data-primary="grow" type="button" role="tab" aria-selected="false" aria-controls="pane-grow" title="Grow — Magic Grow brush & boosts">
+          <button class="primary-btn" id="primary-btn-grow" data-primary="grow" type="button" role="tab" aria-selected="false" aria-controls="pane-grow" title="Grow">
             <span class="primary-icon" aria-hidden="true">
               <svg viewBox="0 0 48 48" fill="none">
                 <path d="M19 15H29L33 24C35 28 34 39 24 39C14 39 13 28 15 24L19 15Z" fill="#22C55E" stroke="#15803D" stroke-width="2.5"/>
@@ -156,7 +353,7 @@
           </button>
 
           <!-- 3. Color -->
-          <button class="primary-btn" id="primary-btn-color" data-primary="color" type="button" role="tab" aria-selected="false" aria-controls="pane-color" title="Color — Spray & dye hair or beard">
+          <button class="primary-btn" id="primary-btn-color" data-primary="color" type="button" role="tab" aria-selected="false" aria-controls="pane-color" title="Color">
             <span class="primary-icon" aria-hidden="true">
               <svg viewBox="0 0 48 48" fill="none">
                 <defs>
@@ -178,7 +375,7 @@
             <span class="primary-label">Color</span>
           </button>
 
-          <!-- 4. Styles (right after Color!) -->
+          <!-- 4. Styles -->
           <button class="primary-btn" id="primary-btn-styles" data-primary="styles" type="button" role="tab" aria-selected="false" aria-controls="pane-styles" title="Styles">
             <span class="primary-icon primary-emoji" aria-hidden="true">💈</span>
             <span class="primary-label">Styles</span>
@@ -196,13 +393,13 @@
             <span class="primary-label">Dryer</span>
           </button>
 
-          <!-- 6. Wear (ahead of Decor!) -->
+          <!-- 6. Wear -->
           <button class="primary-btn" id="primary-btn-wear" data-primary="wear" type="button" role="tab" aria-selected="false" aria-controls="pane-wear" title="Wear">
             <span class="primary-icon primary-emoji" aria-hidden="true">🎩</span>
             <span class="primary-label">Wear</span>
           </button>
 
-          <!-- 7. Decor (icon dynamically updates to chosen ornament SVG or eraser; label ALWAYS stays "Decor") -->
+          <!-- 7. Decor (icon updates to chosen ornament SVG or eraser; label stays "Decor") -->
           <button class="primary-btn" id="primary-btn-decor" data-primary="decor" type="button" role="tab" aria-selected="false" aria-controls="pane-decor" title="Decor">
             <span class="primary-icon" id="primary-decor-icon" aria-hidden="true"></span>
             <span class="primary-label">Decor</span>
@@ -215,294 +412,13 @@
           </button>
         </div>
 
-        <!-- Mobile-only Collapse/Expand Drawer Toggle right alongside the Primary Actions Bar -->
-        <button id="btn-drawer-toggle" class="drawer-toggle-btn" type="button" aria-label="Collapse submenu" aria-expanded="true" title="Hide or show options">
-          <span aria-hidden="true">⌄</span>
+        <button id="btn-drawer-toggle" class="ribbon-toggle-btn" type="button" aria-label="Hide options" aria-expanded="true" title="Hide or show options">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 10L12 15L17 10" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </button>
-      </aside>
-
-      <!-- Center Interactive Canvas Stage -->
-      <section class="stage-wrap" aria-label="Santa Styling Canvas">
-        <div class="stage-frame">
-          <canvas id="santa-canvas" width="900" height="900"></canvas>
-          <button id="btn-gallery-thumb" class="floating-gallery-btn" type="button" title="Selfie Gallery" aria-label="Open Selfie Gallery" hidden>
-            <img id="gallery-thumb-img" alt="" />
-            <span id="gallery-count-badge" class="gallery-count-badge">1</span>
-          </button>
-          <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
-        </div>
-      </section>
-
-      <!-- Contextual Submenu Panel (Right sidebar on tablet/desktop, bottom drawer on phone) -->
-      <aside class="submenu-panel" id="submenu-panel" aria-label="Tool Options">
-        <div class="submenu-header">
-          <div class="submenu-header-left">
-            <span class="submenu-badge" id="submenu-badge" aria-hidden="true">✂️</span>
-            <div class="submenu-heading">
-              <h2 id="submenu-title">Trim</h2>
-            </div>
-          </div>
-        </div>
-
-        <div class="submenu-body">
-          <!-- 1. TRIM SUBMENU -->
-          <div class="submenu-pane active" id="pane-trim" role="tabpanel" aria-labelledby="primary-btn-trim">
-            <div class="section-block">
-              <div class="trim-tool-grid" role="radiogroup" aria-label="Trim tools">
-                <button class="option-card trim-tool-card active" data-trim-tool="scissors" type="button" role="radio" aria-checked="true">
-                  <span class="option-svg" aria-hidden="true">
-                    <svg viewBox="0 0 48 48" fill="none">
-                      <circle cx="14" cy="36" r="6" stroke="#D9383A" stroke-width="4" fill="#FFF"/>
-                      <circle cx="34" cy="36" r="6" stroke="#D9383A" stroke-width="4" fill="#FFF"/>
-                      <path d="M18 31L33 9" stroke="#CBD5E1" stroke-width="4.5" stroke-linecap="round"/>
-                      <path d="M30 31L15 9" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/>
-                      <circle cx="24" cy="22" r="2.5" fill="#F59E0B"/>
-                    </svg>
-                  </span>
-                  <span class="option-name">Scissors</span>
-                </button>
-
-                <button class="option-card trim-tool-card" data-trim-tool="trimmer" type="button" role="radio" aria-checked="false">
-                  <span class="option-svg" aria-hidden="true">
-                    <svg viewBox="0 0 48 48" fill="none">
-                      <rect x="15" y="16" width="18" height="26" rx="6" fill="#2563EB" stroke="#1E3A8A" stroke-width="2.5"/>
-                      <rect x="13" y="8" width="22" height="9" rx="2.5" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
-                      <path d="M16 8V5M20 8V5M24 8V5M28 8V5M32 8V5" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
-                      <rect x="21" y="23" width="6" height="10" rx="3" fill="#FACC15"/>
-                    </svg>
-                  </span>
-                  <span class="option-name">Trimmers</span>
-                </button>
-
-                <button class="option-card trim-tool-card" data-trim-tool="razor" type="button" role="radio" aria-checked="false">
-                  <span class="option-svg" aria-hidden="true">
-                    <svg viewBox="0 0 48 48" fill="none">
-                      <rect x="10" y="9" width="28" height="10" rx="4" fill="#E2E8F0" stroke="#475569" stroke-width="2.5"/>
-                      <line x1="14" y1="14" x2="34" y2="14" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
-                      <rect x="21" y="19" width="6" height="22" rx="3" fill="#DC2626" stroke="#991B1B" stroke-width="2.5"/>
-                      <circle cx="37" cy="10" r="3.5" fill="#FFFFFF" opacity="0.9"/>
-                      <circle cx="40" cy="15" r="2.2" fill="#FFFFFF" opacity="0.85"/>
-                    </svg>
-                  </span>
-                  <span class="option-name">Razor</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="section-block size-section">
-              <div class="section-head">
-                <h3>Size</h3>
-              </div>
-              <div class="size-pills" role="group" aria-label="Size">
-                <button class="size-pill" data-size="small" type="button">S</button>
-                <button class="size-pill active" data-size="medium" type="button">M</button>
-                <button class="size-pill" data-size="large" type="button">L</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 2. GROW SUBMENU -->
-          <div class="submenu-pane" id="pane-grow" role="tabpanel" aria-labelledby="primary-btn-grow">
-            <div class="section-block">
-              <div class="quick-btn-row">
-                <button id="btn-grow-hair" class="mini-btn mini-btn-green" type="button">🌱 Hair+</button>
-                <button id="btn-grow-beard" class="mini-btn mini-btn-green" type="button">🌿 Beard+</button>
-                <button id="btn-classic-hair" class="mini-btn" type="button">🎅 Classic</button>
-              </div>
-            </div>
-
-            <div class="section-block size-section">
-              <div class="section-head">
-                <h3>Size</h3>
-              </div>
-              <div class="size-pills" role="group" aria-label="Size">
-                <button class="size-pill" data-size="small" type="button">S</button>
-                <button class="size-pill active" data-size="medium" type="button">M</button>
-                <button class="size-pill" data-size="large" type="button">L</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. COLOR SUBMENU -->
-          <div class="submenu-pane" id="pane-color" role="tabpanel" aria-labelledby="primary-btn-color">
-            <div class="section-block">
-              <div class="section-head">
-                <h3>Colors</h3>
-                <label class="any-color-picker" title="Custom color">
-                  <input type="color" id="custom-color-input" value="#e63946" aria-label="Custom color" />
-                  <span class="picker-pill">🌈 Pick</span>
-                </label>
-              </div>
-              <div id="color-swatches" class="swatch-grid"></div>
-            </div>
-
-            <div class="section-block">
-              <div class="section-head">
-                <h3>Dye</h3>
-              </div>
-              <div class="quick-btn-row">
-                <button id="btn-dye-hair" class="mini-btn" type="button">💇 Hair</button>
-                <button id="btn-dye-beard" class="mini-btn" type="button">🧔 Beard</button>
-                <button id="btn-dye-both" class="mini-btn mini-btn-accent" type="button">✨ All</button>
-              </div>
-            </div>
-
-            <div class="section-block size-section">
-              <div class="section-head">
-                <h3>Size</h3>
-              </div>
-              <div class="size-pills" role="group" aria-label="Size">
-                <button class="size-pill" data-size="small" type="button">S</button>
-                <button class="size-pill active" data-size="medium" type="button">M</button>
-                <button class="size-pill" data-size="large" type="button">L</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 4. DRYER SUBMENU -->
-          <div class="submenu-pane" id="pane-dryer" role="tabpanel" aria-labelledby="primary-btn-dryer">
-            <div class="section-block">
-              <div class="section-head">
-                <h3>Power</h3>
-              </div>
-              <div class="strength-grid" role="radiogroup" aria-label="Dryer power">
-                <button class="option-card strength-card" data-dryer-strength="low" type="button" role="radio" aria-checked="false">
-                  <span class="item-emoji" aria-hidden="true">🌬️</span>
-                  <span class="option-name">Low</span>
-                </button>
-                <button class="option-card strength-card active" data-dryer-strength="medium" type="button" role="radio" aria-checked="true">
-                  <span class="item-emoji" aria-hidden="true">💨</span>
-                  <span class="option-name">Med</span>
-                </button>
-                <button class="option-card strength-card" data-dryer-strength="high" type="button" role="radio" aria-checked="false">
-                  <span class="item-emoji" aria-hidden="true">🌪️</span>
-                  <span class="option-name">High</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="section-block size-section">
-              <div class="section-head">
-                <h3>Size</h3>
-              </div>
-              <div class="size-pills" role="group" aria-label="Size">
-                <button class="size-pill" data-size="small" type="button">S</button>
-                <button class="size-pill active" data-size="medium" type="button">M</button>
-                <button class="size-pill" data-size="large" type="button">L</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 5. DECOR SUBMENU -->
-          <div class="submenu-pane" id="pane-decor" role="tabpanel" aria-labelledby="primary-btn-decor">
-            <div class="action-strip">
-              <button id="btn-decor-eraser" class="strip-btn strip-btn-eraser" type="button" aria-pressed="false">
-                <span aria-hidden="true">🧽</span> Eraser
-              </button>
-              <button id="btn-clear-stickers" class="strip-btn strip-btn-danger" type="button">
-                <span aria-hidden="true">🧹</span> Clear
-              </button>
-            </div>
-
-            <div class="section-block size-section" id="decor-eraser-size-block" hidden>
-              <div class="section-head">
-                <h3>Size</h3>
-              </div>
-              <div class="size-pills" role="group" aria-label="Size">
-                <button class="size-pill" data-size="small" type="button">S</button>
-                <button class="size-pill active" data-size="medium" type="button">M</button>
-                <button class="size-pill" data-size="large" type="button">L</button>
-              </div>
-            </div>
-
-            <div class="section-block">
-              <div id="sticker-grid" class="card-grid card-grid-compact"></div>
-            </div>
-          </div>
-
-          <!-- 6. WEAR SUBMENU -->
-          <div class="submenu-pane" id="pane-wear" role="tabpanel" aria-labelledby="primary-btn-wear">
-            <div class="action-strip">
-              <button id="btn-wear-eraser" class="strip-btn strip-btn-eraser" type="button" aria-pressed="false">
-                <span aria-hidden="true">🧽</span> Eraser
-              </button>
-              <button id="btn-clear-wear" class="strip-btn strip-btn-danger" type="button">
-                <span aria-hidden="true">🧹</span> Clear
-              </button>
-            </div>
-
-            <div class="section-block size-section" id="wear-eraser-size-block" hidden>
-              <div class="section-head">
-                <h3>Size</h3>
-              </div>
-              <div class="size-pills" role="group" aria-label="Size">
-                <button class="size-pill" data-size="small" type="button">S</button>
-                <button class="size-pill active" data-size="medium" type="button">M</button>
-                <button class="size-pill" data-size="large" type="button">L</button>
-              </div>
-            </div>
-
-            <div class="section-block">
-              <div class="section-head">
-                <h3>Outfits</h3>
-              </div>
-              <div id="wearable-outfits" class="card-grid"></div>
-            </div>
-
-            <div class="section-block">
-              <div class="section-head">
-                <h3>Hats</h3>
-              </div>
-              <div id="wearable-hats" class="card-grid"></div>
-            </div>
-
-            <div class="section-block">
-              <div class="section-head">
-                <h3>Glasses</h3>
-              </div>
-              <div id="wearable-glasses" class="card-grid"></div>
-            </div>
-
-            <div class="section-block">
-              <div class="section-head">
-                <h3>Neck</h3>
-              </div>
-              <div id="wearable-neck" class="card-grid"></div>
-            </div>
-          </div>
-
-          <!-- 7. STYLES SUBMENU -->
-          <div class="submenu-pane" id="pane-styles" role="tabpanel" aria-labelledby="primary-btn-styles">
-            <div class="section-block">
-              <div class="section-head">
-                <h3>Hair</h3>
-              </div>
-              <div id="hair-style-grid" class="card-grid"></div>
-            </div>
-
-            <div class="section-block">
-              <div class="section-head">
-                <h3>Beard</h3>
-              </div>
-              <div id="beard-style-grid" class="card-grid"></div>
-            </div>
-          </div>
-
-          <!-- 8. SCENES SUBMENU -->
-          <div class="submenu-pane" id="pane-scenes" role="tabpanel" aria-labelledby="primary-btn-scenes">
-            <div class="action-strip action-strip-single">
-              <button id="btn-snow-toggle" class="strip-btn strip-btn-snow active" type="button" aria-pressed="true">
-                ❄️ Snow
-              </button>
-            </div>
-
-            <div class="section-block">
-              <div id="scene-grid" class="card-grid"></div>
-            </div>
-          </div>
-        </div>
-      </aside>
-    </main>
+      </nav>
+    </section>
   </div>
 
   <!-- Selfie Photo Booth & Gallery Modal -->
